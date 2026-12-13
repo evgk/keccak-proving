@@ -1,0 +1,6 @@
+Candidate.lean:179:0: warning: automatically included section variable(s) unused in theorem `B_a12653cb5165ff2bb02305761edeb8d56354e79d82a78a7d20a50b084acb0979.SaturatedDegree.cheap_component`:
+  [Nonempty X]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Nonempty X] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`

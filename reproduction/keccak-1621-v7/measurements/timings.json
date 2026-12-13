@@ -1,0 +1,47 @@
+{
+  "environment": "i9-13900HX, WSL, concurrent local work",
+  "scheduler": "Groups [0,1,2], [3,4] and [5] ran concurrently, serial within a group.",
+  "local": true,
+  "hosted_verified": false,
+  "full_replays_completed": 4,
+  "export_bytes": 215568719,
+  "export_sha256": "78a1954a037d2d99c6b952eafcebfeebbbf8823cf324be821832b826b4396fc6",
+  "bundle_sha256": "a12653cb5165ff2bb02305761edeb8d56354e79d82a78a7d20a50b084acb0979",
+  "compile_s": 3398.766,
+  "baseline_and_audit_s": 124.926,
+  "export_seconds_included": false,
+  "replays": [
+    {
+      "module": "Candidate",
+      "checker": "leanchecker",
+      "status": 0,
+      "digest": "78a1954a037d2d99c6b952eafcebfeebbbf8823cf324be821832b826b4396fc6",
+      "peakMiB": 1033,
+      "seconds": 2777.824
+    },
+    {
+      "module": "Candidate",
+      "checker": "leanchecker-paranoid",
+      "status": 0,
+      "digest": "78a1954a037d2d99c6b952eafcebfeebbbf8823cf324be821832b826b4396fc6",
+      "peakMiB": 1036,
+      "seconds": 3562.235
+    },
+    {
+      "module": "Candidate",
+      "checker": "nanoda_bin",
+      "status": 0,
+      "digest": "78a1954a037d2d99c6b952eafcebfeebbbf8823cf324be821832b826b4396fc6",
+      "peakMiB": 1354,
+      "seconds": 2232.309
+    },
+    {
+      "module": "Candidate",
+      "checker": "con-leche",
+      "status": 0,
+      "digest": "78a1954a037d2d99c6b952eafcebfeebbbf8823cf324be821832b826b4396fc6",
+      "peakMiB": 1552,
+      "seconds": 1813.109
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+Candidate 215568719 78a1954a037d2d99c6b952eafcebfeebbbf8823cf324be821832b826b4396fc6
+0.27 Candidate bytes 215568719 export digest 78a1954a037d2d99c6b952eafcebfeebbbf8823cf324be821832b826b4396fc6
+85.31 Baseline complete 91240478
+124.83 Audited c84700c9a1ce8ae8e338daf53915652ef51dc869059a9a792951bd7bc859708a 7329 ['Classical.choice', 'Quot.sound', 'propext']
+124.83 Exact milestone hash and zero local definitions in the statement confirmed
