@@ -13,6 +13,8 @@ The number 1,616 alone is insufficient to deduce 1,621. What carries over is a c
 
 See [local Lean measurements](measurements/compilation.json) for the two builds and [the 1,616 measurements](measurements/pilot.json) for the smaller submission. Sections are local verification units. They are not individual research submissions. The single [hosted budget](https://github.com/MuncleUscles/pnp.fun/blob/d374e7292a86d8d4471c043cd6450e8e20d4896a/scripts/verify_full_lean.py#L450-L465) still covers the whole job. The standalone submission is independent of these modules.
 
+The [hosted report for #934](https://github.com/MuncleUscles/keccak-proving/blob/3c7e106748049e87f1e8493b5fa34c0be0efc313/reports/pr-934-8d022558adfe-3a3c438e09de.json) confirms that the smaller proof passed all six checkers and was credited. Its export SHA-256 matches the one in [pilot.json](measurements/pilot.json). In a fresh build of the reuse route, [the first section](measurements/reused-section-0.json) passed all six local checkers, including the projection from the smaller proof. I also ran all six on the [standard conditional theorem](measurements/conditional.json). These two measurements refer to different builds. Each build needs its own first section and matching conditional theorem.
+
 ## Reproduce
 
 Use the [parent instructions](../README.md#reproduction) for the dependencies. Set `proof_dir` to the absolute path of the directory containing `replay.py`. From its EthLib checkout, run one or both commands. The working directories must be new.

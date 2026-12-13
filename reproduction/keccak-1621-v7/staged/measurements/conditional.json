@@ -1,0 +1,57 @@
+{
+  "local": true,
+  "module": "CheckpointFinish",
+  "conditional": true,
+  "target": "B_a12653cb5165ff2bb02305761edeb8d56354e79d82a78a7d20a50b084acb0979.SplitStudy.conditional",
+  "export_sha256": "57033108b90dc4bb5d4b11bbddf657afa6abf994503d5abf3b3f0856fa96c50a",
+  "replays": [
+    {
+      "module": "conditional",
+      "checker": "leanchecker",
+      "status": 0,
+      "digest": "57033108b90dc4bb5d4b11bbddf657afa6abf994503d5abf3b3f0856fa96c50a",
+      "peakMiB": 857,
+      "seconds": 99.078
+    },
+    {
+      "module": "conditional",
+      "checker": "leanchecker-paranoid",
+      "status": 0,
+      "digest": "57033108b90dc4bb5d4b11bbddf657afa6abf994503d5abf3b3f0856fa96c50a",
+      "peakMiB": 853,
+      "seconds": 125.109
+    },
+    {
+      "module": "conditional",
+      "checker": "lean4lean",
+      "status": 0,
+      "digest": "57033108b90dc4bb5d4b11bbddf657afa6abf994503d5abf3b3f0856fa96c50a",
+      "peakMiB": 785,
+      "seconds": 153.636
+    },
+    {
+      "module": "conditional",
+      "checker": "nanoda_bin",
+      "status": 0,
+      "digest": "57033108b90dc4bb5d4b11bbddf657afa6abf994503d5abf3b3f0856fa96c50a",
+      "peakMiB": 1121,
+      "seconds": 67.083
+    },
+    {
+      "module": "conditional",
+      "checker": "con-leche",
+      "status": 0,
+      "digest": "57033108b90dc4bb5d4b11bbddf657afa6abf994503d5abf3b3f0856fa96c50a",
+      "peakMiB": 1049,
+      "seconds": 68.083
+    },
+    {
+      "module": "conditional",
+      "checker": "con-ron",
+      "status": 0,
+      "digest": "57033108b90dc4bb5d4b11bbddf657afa6abf994503d5abf3b3f0856fa96c50a",
+      "peakMiB": 1080,
+      "seconds": 44.039
+    }
+  ]
+}

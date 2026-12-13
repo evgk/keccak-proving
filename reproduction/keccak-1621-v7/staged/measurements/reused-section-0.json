@@ -1,0 +1,30 @@
+{
+  "local": true,
+  "section": 0,
+  "reuse_1616": true,
+  "compilation": {
+    "CheckpointBase": 48.849,
+    "Candidate": 297.566,
+    "Start": 3.428,
+    "Reused": 14.595
+  },
+  "export_and_replays": {
+    "target": "B_a12653cb5165ff2bb02305761edeb8d56354e79d82a78a7d20a50b084acb0979.SplitStudy.part0",
+    "sha256": "8157115a0ce438370f7a7daf124dbe2f336df4827ab060fe09bb1108a29dc58a",
+    "seconds": {
+      "export": 7.925,
+      "leanchecker": 142.922,
+      "leanchecker-paranoid": 162.561,
+      "lean4lean": 177.479,
+      "nanoda_bin": 177.278,
+      "con-leche": 126.327,
+      "con-ron": 611.729
+    }
+  },
+  "interface": {
+    "sha256": "8157115a0ce438370f7a7daf124dbe2f336df4827ab060fe09bb1108a29dc58a",
+    "type": "0c0e8ea2ec7494bfcbffa13362f67077c2d6c68ad11fdaaaf1cf56e798d9ba32",
+    "declarations": 5647
+  },
+  "all_six_passed": true
+}
