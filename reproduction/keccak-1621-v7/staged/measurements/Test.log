@@ -1,0 +1,10 @@
+Test.lean:9:5: warning: Variable name `hcirc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hcirc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+'B_a12653cb5165ff2bb02305761edeb8d56354e79d82a78a7d20a50b084acb0979.SplitStudy.combined' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Exact target and allowed axioms checked

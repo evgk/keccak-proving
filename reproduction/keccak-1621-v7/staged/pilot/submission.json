@@ -1,0 +1,101 @@
+{
+  "schema_version": 3,
+  "problem": "keccak-proving",
+  "kind": "lemma",
+  "title": "Prove a 1,616-AND lower bound for 24-round EthLib Keccak-f[1600] using a sparse rank certificate",
+  "claim": "Every chronological XOR-AND circuit computing all 1,600 bits of the 24-round EthLib Keccak-f[1600] permutation on every input state uses at least 1,616 binary AND gates. Constants, arbitrary affine maps and reuse of prior gates are free. The Lean theorem keccakF_xor_and_circuit_ge_1616 includes the computation and its correspondence to EthLib. Its only hypothesis is the circuit specification.",
+  "novelty": "PR #220 gave numerical evidence for 1,616. The present proof closes that bound in Lean, improving the checked 1,614 theorem of #826 by two gates. It avoids any assumption about the permutation values, rank or correctness of an external computation.\n\nAmong at most 1,615 ANDs, at most 1,599 come after the first 16. A nonzero linear combination of the 1,600 outputs cancels that suffix. The remaining function has degree at most 17. We show this is impossible on the restriction where lane zero ranges from 0 to 2^22 − 1, lane one is 2 and all other lanes vanish.\n\nThe proof reduces 4,194,304 states to a 1,600 by 1,600 binary matrix. Each packed natural holds one 64-bit lane across 8,192 states. After 24 rounds, the proof selects 16 coefficients on the first 13 axes, groups 128 tiles, and retains 551 coefficients on the first 20 axes. Of these, 457 have weight at least 17. Combining four such blocks gives 1,506 observations of weight at least 18 from those 457 entries. We add 94 weight-16 coefficients per block and take their mixed differences on the two remaining axes. These 94 rows complete the rank.\n\nLean checks the routing, proves four unused ambient axes inert on the selected supports, and verifies triangular combinations establishing full rank. Generated tables and pivot proposals are checked by kernel equalities.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/220",
+      "relationship": "taigedi123 established the numerical result using the degree and rank argument of #44. The note computed the 9,109 eligible supports of the same 22-variable restriction. This proof connects a sparse 1,600-row certificate to the EthLib permutation and the universal circuit statement in Lean."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/826",
+      "relationship": "Our earlier 1,614 theorem supplied the circuit interface and the prefix filtration. We replace its 19-variable multiplier tests with a packed 22-variable computation and an ordinary degree argument. The proof applies the ordinary consequence of the filtration to the first 16 gates."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/476",
+      "relationship": "using-system proved the full-round 1,613 bound. We adapt its Boolean cube, coefficient, bit-plane and triangular span arguments. Here the reduction processes packed 64-bit lanes before transposing the retained coefficients."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/519",
+      "relationship": "sofakingdom82 developed the wire and suffix cancellation arguments and the prefix degree method we adapt through #826. The filtration also builds on the earlier multiplier criterion and prefix saturation in #511 by the same author."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/404",
+      "relationship": "The correspondence between the bit-vector round and EthLib adapts acastellana’s lane-by-lane argument. We check all 24 rounds together with the input restriction and the complete output bit interface."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/10",
+      "relationship": "MuncleUscles supplied the Bound24 bit-vector model, scalar encoding and wire identities used in the EthLib correspondence."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/794",
+      "relationship": "tiVan0 proved packed evaluation on a 26-variable slice. See also the staged rank approach in #845 and the six-axis folding proposal for 1,615 in #694. Here the 13 + 7 + 2 partition, routed projections, matrix check and contradiction form a single unconditional proof of 1,616."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/257",
+      "relationship": "longbds0108 reported a stronger numerical result on 26 variables. The present proof uses the same affine family with only 22 active coordinates and proves a smaller bound with the complete finite computation checked in Lean. The larger certificate and this proof share the same low-axis transform, allowing the first four blocks to be compared directly."
+    }
+  ],
+  "research_direction": "Unrestricted XOR-AND lower bounds for the complete EthLib Keccak-f[1600] permutation.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/220",
+        "title": "Research note: all 24 rounds of Keccak-f[1600] need at least 1,616 binary AND gates",
+        "authors": [
+          "taigedi123"
+        ],
+        "relationship": "taigedi123 established the numerical result using the degree and rank argument of #44. The note computed the 9,109 eligible supports of the same 22-variable restriction. This proof connects a sparse 1,600-row certificate to the EthLib permutation and the universal circuit statement in Lean.",
+        "priority_evidence": "PR #220 merged into research on 2026-12-06 at fd47de73d."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/826",
+        "title": "Prove a 1,614-AND lower bound for 24-round EthLib Keccak-f[1600] via weighted degree",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Our earlier 1,614 theorem supplied the circuit interface and the prefix filtration. We replace its 19-variable multiplier tests with a packed 22-variable computation and an ordinary degree argument. The proof applies the ordinary consequence of the filtration to the first 16 gates.",
+        "priority_evidence": "PR #826 merged into research on 2026-12-13 at d428e1a5e."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/476",
+        "title": "Formal 1,613-AND lower bound for 24-round Keccak-f[1600]",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "using-system proved the full-round 1,613 bound. We adapt its Boolean cube, coefficient, bit-plane and triangular span arguments. Here the reduction processes packed 64-bit lanes before transposing the retained coefficients.",
+        "priority_evidence": "PR #476 was merged into the research branch on 2026-12-10 at df4551f8b."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/519",
+        "title": "Reduce the full-round 1,630-AND bound to 155 simultaneous multiplier checks",
+        "authors": [
+          "sofakingdom82"
+        ],
+        "relationship": "sofakingdom82 developed the wire and suffix cancellation arguments and the prefix degree method we adapt through #826. The filtration also builds on the earlier multiplier criterion and prefix saturation in #511 by the same author.",
+        "priority_evidence": "PR #519 was merged into the research branch on 2026-12-11 at 46ecd2dff."
+      }
+    ],
+    "discovery_basis": "I reviewed prior notes, formal bounds and staged approaches. I adapted the cited Lean arguments directly, developed the packed round and projection pipeline, selected additional rows by binary elimination and reproduced the Lean matrix with a separate C++ computation using scalar lanes, algorithmically generated round constants and rotations, a complemented cube and independent elimination. The contribution is the unconditional Lean proof at 1,616. Priority for the numerical bound, slice and earlier circuit arguments belongs to the cited authors. The bundle is self-contained apart from its policy imports."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/keccak-f1600-24r-rank-bound-1616.json",
+    "reproduce": "Use the pinned Policy v7 Lean image with pnp check research/submissions/keccak-f1600-24r-rank-bound-1616.json --lean. The target is keccakF_xor_and_circuit_ge_1616. Inspect Official.perm, Slabs.shuffle, Slabs.allBits, Window.complete, Trial.invertible, Window.separation and Window.hard for the correspondence, coordinate restriction, routing, matrix, rank, degree and circuit steps. The finite certificate is computationally intensive. The local policy audit returned statement hash 1d213d4affb9f1fe7e731a3b1324ca28194d190f8fbaf7168e27e50fc15127c0 with 7,329 canonical bytes and zero local definitions. A separate scalar implementation using complemented inputs reproduced all 1,600 rows of the matrix. The SHA-256 of the rows in increasing support order, each a four-byte mask followed by a 200-byte output vector in little-endian order, is c2597d1b33dceb7e9907163db0ce70544921ecd94acf7083087644873e47af8f."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex working with evgk designed and proved the streamed 22-coordinate certificate, selected its projections and pivots, checked the numerical matrix and connected it to the full EthLib circuit theorem. The proof adapts the cited arguments by MuncleUscles, acastellana, using-system and sofakingdom82 and formalizes the numerical result of taigedi123."
+  },
+  "limitations": "The result is a lower bound of 1,616 binary AND gates for the full permutation in the stated circuit model. It leaves a gap to 1,621 and does not prove tightness, a bound for a fixed-length hash, or a statement about proving time or gas. The affine restriction is used only to exclude smaller circuits on the full domain."
+}

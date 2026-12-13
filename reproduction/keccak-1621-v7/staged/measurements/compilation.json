@@ -1,0 +1,153 @@
+{
+  "local": true,
+  "trust": 0,
+  "compiler": "Lean 4.36.0",
+  "common": [
+    "CheckpointBase",
+    "Checkpoint01",
+    "Checkpoint02",
+    "Checkpoint03",
+    "Checkpoint04",
+    "Checkpoint05",
+    "Checkpoint06",
+    "Checkpoint07",
+    "Checkpoint08",
+    "Checkpoint09",
+    "Checkpoint10",
+    "Checkpoint11",
+    "Checkpoint12",
+    "Checkpoint13",
+    "Checkpoint14",
+    "Checkpoint15"
+  ],
+  "standard": [
+    "Checkpoint00",
+    "CheckpointFinish",
+    "CheckpointType"
+  ],
+  "reuse_1616": [
+    "Candidate",
+    "Start",
+    "Reused",
+    "Recombined",
+    "Test"
+  ],
+  "note": "Candidate in the reuse route is the smaller PR 934 proof. See pilot.json for its compilation.",
+  "modules": {
+    "CheckpointBase": {
+      "seconds": 55.324,
+      "peak_kib": 2739180,
+      "status": 0
+    },
+    "Checkpoint01": {
+      "seconds": 281.922,
+      "peak_kib": 2938168,
+      "status": 0
+    },
+    "Checkpoint02": {
+      "seconds": 266.658,
+      "peak_kib": 2945380,
+      "status": 0
+    },
+    "Checkpoint03": {
+      "seconds": 243.5,
+      "peak_kib": 2997988,
+      "status": 0
+    },
+    "Checkpoint04": {
+      "seconds": 228.683,
+      "peak_kib": 2946948,
+      "status": 0
+    },
+    "Checkpoint05": {
+      "seconds": 234.822,
+      "peak_kib": 3018716,
+      "status": 0
+    },
+    "Checkpoint06": {
+      "seconds": 240.179,
+      "peak_kib": 3035284,
+      "status": 0
+    },
+    "Checkpoint07": {
+      "seconds": 256.031,
+      "peak_kib": 3018320,
+      "status": 0
+    },
+    "Checkpoint08": {
+      "seconds": 263.504,
+      "peak_kib": 3017452,
+      "status": 0
+    },
+    "Checkpoint09": {
+      "seconds": 269.805,
+      "peak_kib": 3091292,
+      "status": 0
+    },
+    "Checkpoint10": {
+      "seconds": 259.533,
+      "peak_kib": 3082764,
+      "status": 0
+    },
+    "Checkpoint11": {
+      "seconds": 245.407,
+      "peak_kib": 3085172,
+      "status": 0
+    },
+    "Checkpoint12": {
+      "seconds": 244.482,
+      "peak_kib": 3070600,
+      "status": 0
+    },
+    "Checkpoint13": {
+      "seconds": 237.467,
+      "peak_kib": 3054700,
+      "status": 0
+    },
+    "Checkpoint14": {
+      "seconds": 240.795,
+      "peak_kib": 3092028,
+      "status": 0
+    },
+    "Checkpoint15": {
+      "seconds": 217.989,
+      "peak_kib": 3091648,
+      "status": 0
+    },
+    "Checkpoint00": {
+      "seconds": 261.286,
+      "peak_kib": 3045252,
+      "status": 0
+    },
+    "CheckpointFinish": {
+      "seconds": 74.754,
+      "peak_kib": 3179352,
+      "status": 0
+    },
+    "CheckpointType": {
+      "seconds": 1.104,
+      "peak_kib": 2427376,
+      "status": 0
+    },
+    "Start": {
+      "seconds": 4.109,
+      "peak_kib": 2706120,
+      "status": 0
+    },
+    "Reused": {
+      "seconds": 17.284,
+      "peak_kib": 2599840,
+      "status": 0
+    },
+    "Recombined": {
+      "seconds": 74.608,
+      "peak_kib": 3204048,
+      "status": 0
+    },
+    "Test": {
+      "seconds": 1.136,
+      "peak_kib": 2444608,
+      "status": 0
+    }
+  }
+}

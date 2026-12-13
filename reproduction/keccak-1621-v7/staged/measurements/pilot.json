@@ -1,0 +1,66 @@
+{
+  "local": true,
+  "pr": 934,
+  "commit": "8d022558adfeb1d1d41a08f4ed9e0e9cd643afd0",
+  "source_sha256": "74a54e7a5b085c883922ccde638324b0524b6e15253b1945a5390e5bf8fcb907",
+  "compile": {
+    "seconds": 312.019,
+    "peak_kib": 3659752,
+    "status": 0
+  },
+  "export_and_audit": {
+    "seconds": 149.713,
+    "peak_kib": 4582636,
+    "status": 0
+  },
+  "replays": [
+    {
+      "module": "Candidate",
+      "checker": "leanchecker",
+      "status": 0,
+      "digest": "80edbe2f653b633c247d09e01cafe8a7dd6a4db9f934e72e3ec8cd18ee8b5b99",
+      "peakMiB": 1007,
+      "seconds": 213.692
+    },
+    {
+      "module": "Candidate",
+      "checker": "leanchecker-paranoid",
+      "status": 0,
+      "digest": "80edbe2f653b633c247d09e01cafe8a7dd6a4db9f934e72e3ec8cd18ee8b5b99",
+      "peakMiB": 1005,
+      "seconds": 243.725
+    },
+    {
+      "module": "Candidate",
+      "checker": "lean4lean",
+      "status": 0,
+      "digest": "80edbe2f653b633c247d09e01cafe8a7dd6a4db9f934e72e3ec8cd18ee8b5b99",
+      "peakMiB": 935,
+      "seconds": 247.729
+    },
+    {
+      "module": "Candidate",
+      "checker": "nanoda_bin",
+      "status": 0,
+      "digest": "80edbe2f653b633c247d09e01cafe8a7dd6a4db9f934e72e3ec8cd18ee8b5b99",
+      "peakMiB": 1282,
+      "seconds": 148.634
+    },
+    {
+      "module": "Candidate",
+      "checker": "con-leche",
+      "status": 0,
+      "digest": "80edbe2f653b633c247d09e01cafe8a7dd6a4db9f934e72e3ec8cd18ee8b5b99",
+      "peakMiB": 1384,
+      "seconds": 112.596
+    },
+    {
+      "module": "Candidate",
+      "checker": "con-ron",
+      "status": 0,
+      "digest": "80edbe2f653b633c247d09e01cafe8a7dd6a4db9f934e72e3ec8cd18ee8b5b99",
+      "peakMiB": 1393,
+      "seconds": 427.398
+    }
+  ]
+}

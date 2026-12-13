@@ -59,6 +59,10 @@ lake env python3 "$proof_dir/replay.py" --pnp "$proof_dir/pnp" --full
 
 The full command compiles once, exports the theorem, runs all six checkers serially on the same export, builds the library baseline and audits the canonical statement. It requires a fresh working directory and can take hours. `--prepare-only --pnp PATH` also compares the source against the pinned assembler without running Lean. Run the proof only in a trusted or isolated environment. This local reproduction uses host executables and has no worker timeout. Production uses separate containers and a shared job deadline.
 
+## Split proof
+
+The [sectioned proof](staged/README.md) shows how to build the same theorem in 16 parts. One variant reuses the checked table from [PR #934](https://github.com/MuncleUscles/keccak-proving/pull/934) for the first 4,194,304 inputs. It includes its own source and instructions. Both builds pass the Lean target and axiom checks. The main submission has zero dependencies. The sectioned builds are optional experiments.
+
 ## Verification evidence
 
 This local run pins [pnp.fun at 4990e5e](https://github.com/MuncleUscles/pnp.fun/commit/4990e5ece1aba32062c71b1264b27c75ac70ccbf). During the run [PR #932](https://github.com/MuncleUscles/keccak-proving/pull/932) moved the track to [d374e72](https://github.com/MuncleUscles/pnp.fun/commit/d374e7292a86d8d4471c043cd6450e8e20d4896a). The [changes](https://github.com/MuncleUscles/pnp.fun/compare/4990e5ece1aba32062c71b1264b27c75ac70ccbf...d374e7292a86d8d4471c043cd6450e8e20d4896a) concern queue handling and tests. The Lean assembler, kernel checks, audit scripts and policy hash are identical across these two revisions.
