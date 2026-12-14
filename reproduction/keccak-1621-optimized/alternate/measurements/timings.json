@@ -1,0 +1,45 @@
+{
+  "local": true,
+  "hosted_verified": false,
+  "machine": "ARM64 Cortex-X925, process affinity restricted to two CPUs",
+  "unit": "seconds",
+  "replays_completed": [
+    "leanchecker"
+  ],
+  "statement_sha256": "c84700c9a1ce8ae8e338daf53915652ef51dc869059a9a792951bd7bc859708a",
+  "bundle_sha256": "eb7c7490137ee3e9c94380df8f6576cc7133b6ba6b85977a138ff87256d03ab8",
+  "export_sha256": "11a219a84829e7f59e248612956763166bfb7504cac049c16a52a078d1f289f3",
+  "export_bytes": 169881026,
+  "matrix_sha256": "33ebce0869c44508f62723f99cfbec2ab65fd85afb120e76c60142a36932c205",
+  "matrix_bytes": 326400,
+  "elapsed": {
+    "compile": 417.238,
+    "typecheck": 0.702,
+    "dump": 1.751,
+    "export": 31.175,
+    "leanchecker": 358.944,
+    "baseline": 37.306,
+    "audit": 15.217
+  },
+  "full_runner": false,
+  "local_phase_sums_seconds": {
+    "compile_and_first": 776.182,
+    "compile_export_and_first": 807.357,
+    "with_baseline_and_audit": 859.88,
+    "extra_local_target_check_and_dump": 2.453
+  },
+  "note": "Individual elapsed times on a shared ARM machine with two assigned CPUs. Local runs are separate from the hosted infrastructure. The partial subtotal includes compilation, export, leanchecker, baseline and semantic audit. Five other checkers and container overhead remain unmeasured. The independent scalar check used the same witness bytes. Only the first checker ran on this entire revision. Smaller diagnostic replays are documented separately. Use measured_pnp_commit for reproduction. Rechecking the stored export and baseline with audit_recheck_commit gave an identical report. The Lean and verifier script directories are unchanged between audit_recheck_commit and track_pnp_commit.",
+  "shared_deadline_seconds": 2400,
+  "lean_version": "4.36.0",
+  "measured_pnp_commit": "05a99f553d7919ce0cb8f4b60ce76d6614269d97",
+  "track_pnp_commit": "90a21d18db29f5316850f09b639d300b5b8bf1c6",
+  "track_ethlib_commit": "212d502f4cdecf59985e427a7c31e5a623be5416",
+  "peak_rss_kib": 4334152,
+  "bundle_bytes": 252500,
+  "source_bytes": 247076,
+  "measured_track_config_commit": "72cbae1d1ccc59723c18fb28628fa96125480f65",
+  "track_config_commit": "6cbf0a75247ad2292728b58f814d8e15d5d3abdd",
+  "audit_recheck_commit": "1e33833283e021d5b97343f26c08482843436ad5",
+  "statement_text_sha256": "62987994dbc5b397c9ace1478f4cc751a5d00d8c9f0bdf531702f50bdf090409",
+  "statement_digest_input": "SHA-256 of canonical_semantics serialized using stable_json. See statement_text_sha256 for the rendered text."
+}

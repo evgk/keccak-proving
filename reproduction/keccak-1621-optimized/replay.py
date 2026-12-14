@@ -11,7 +11,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parent
-PIN = "4990e5ece1aba32062c71b1264b27c75ac70ccbf"
+PIN = "05a99f553d7919ce0cb8f4b60ce76d6614269d97"
 AXIOMS = ["propext", "Classical.choice", "Quot.sound"]
 CHECKERS = [
     ["leanchecker", "--silent", "--from-export"],
@@ -59,7 +59,7 @@ def prepare(pnp):
     raw = (CASE / 'artifact.json').read_bytes()
     data = json.loads(raw)
     sha = hashlib.sha256(raw).hexdigest()
-    require(sha == "2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263", "Bundle digest mismatch")
+    require(sha == "a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f", "Bundle digest mismatch")
     require(digest(ROOT / "witness.bin") == "33ebce0869c44508f62723f99cfbec2ab65fd85afb120e76c60142a36932c205", "Witness digest mismatch")
     ns = "B_" + sha
     name = ns + "." + data["theorem"]
@@ -73,7 +73,7 @@ def prepare(pnp):
     require(name == (CASE / "target").read_text().strip(), "Unexpected entry point")
     if pnp:
         actual = subprocess.check_output(["git", "-C", pnp, "rev-parse", "HEAD"], text=True).strip()
-        require(actual in {PIN, "e204198e7189fc48569d4cdd5b3ca55501d00057"},
+        require(actual == PIN,
                 "Use a clean pnp.fun checkout at " + PIN)
         subprocess.run(["git", "-C", pnp, "diff", "--exit-code", "HEAD", "--", "scripts", "lean"],
                        check=True, stdout=subprocess.DEVNULL)

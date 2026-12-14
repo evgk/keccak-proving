@@ -3,7 +3,7 @@
 -- No data from this file are used in the proof.
 import Candidate
 
-open B_2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263
+open B_a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f
 
 def appendLE (dest : ByteArray) (n bytes : Nat) : ByteArray := Id.run do
   let mut out := dest

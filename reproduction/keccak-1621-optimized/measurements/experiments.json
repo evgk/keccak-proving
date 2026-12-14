@@ -1,123 +1,1910 @@
 {
   "unit": "seconds",
-  "scope": "80 numerical batch equalities in Lean and leanchecker",
-  "batches": 80,
   "states_per_batch": 8192,
-  "batch_index": "(8109 + 37*i) % 8192",
-  "replay_repeat_order": [
-    "forward",
-    "reverse",
-    "forward",
-    "reverse"
-  ],
-  "variants": [
-    {
-      "name": "FastJoin",
-      "description": "Baseline using direct calls between rounds",
-      "compile": 7.309,
-      "leanchecker": 6.436,
-      "additional_replays": [
-        6.838,
-        6.707,
-        6.695,
-        6.536
-      ]
+  "full_inputs": {
+    "i9_WSL": {
+      "CorrectA": {
+        "description": "Adjacent 64-bit cells",
+        "bundle_sha256": "28c9c780a86058dcf967523b403955dc985201106095781597f6aaced777c4f0",
+        "phases": {
+          "compile": 1166.257,
+          "typecheck": 0.813,
+          "dump": 1.871,
+          "export": 70.188,
+          "leanchecker": 1398.733,
+          "baseline": 69.339,
+          "audit": 33.468
+        },
+        "compile_and_first": 2564.99,
+        "subtotal": 2737.985
+      },
+      "Harvest": {
+        "description": "Arithmetic rotation and masked extraction",
+        "bundle_sha256": "b7bf384ef207ac7f867375a8f97005e14b0f54bd7407920fda42bd2e6fd985bc",
+        "phases": {
+          "compile": 1215.102,
+          "typecheck": 0.816,
+          "dump": 1.883,
+          "export": 69.801,
+          "leanchecker": 1217.887,
+          "baseline": 69.404,
+          "audit": 33.4
+        },
+        "compile_and_first": 2432.989,
+        "subtotal": 2605.594
+      },
+      "Direct": {
+        "description": "Fixed operands for each rotation",
+        "bundle_sha256": "1f9981695321fd88ce23df5ec6bc2e5ccbc3e5dcf714884b6f2bd99b8f32704c",
+        "phases": {
+          "compile": 1095.51,
+          "typecheck": 0.796,
+          "dump": 1.772,
+          "export": 69.587,
+          "leanchecker": 1136.189,
+          "baseline": 69.253,
+          "audit": 32.939
+        },
+        "compile_and_first": 2231.699,
+        "subtotal": 2403.478
+      },
+      "Suffix": {
+        "description": "Share the last few coefficient reads",
+        "bundle_sha256": "7f0f5853b52d94145af3c807cd13ba832674cdb5a5fe7c8bafb016632a889d65",
+        "phases": {
+          "compile": 1023.198,
+          "typecheck": 0.791,
+          "dump": 1.849,
+          "export": 69.568,
+          "leanchecker": 1022.206,
+          "baseline": 71.695,
+          "audit": 34.731
+        },
+        "compile_and_first": 2045.404,
+        "subtotal": 2221.398
+      },
+      "Move16": {
+        "description": "Isolate individual outputs before moving them",
+        "bundle_sha256": "0cde4adfe2a5eed8b0f6c69b76f25c6e1c274e549432ca561e093910fff2ad78",
+        "phases": {
+          "compile": 1009.136,
+          "typecheck": 0.857,
+          "dump": 1.837,
+          "export": 69.936,
+          "leanchecker": 1024.233,
+          "baseline": 68.973,
+          "audit": 33.297
+        },
+        "compile_and_first": 2033.369,
+        "subtotal": 2205.575
+      },
+      "RowPack": {
+        "description": "Specialize column joins and access the final rows directly",
+        "bundle_sha256": "2a581cff3252596783c79f68aed6c8cdb6736664e2b58f3b5d9d5ba977a107ef",
+        "phases": {
+          "compile": 974.304,
+          "typecheck": 0.786,
+          "dump": 1.825,
+          "export": 67.575,
+          "leanchecker": 864.871,
+          "baseline": 63.861,
+          "audit": 31.481
+        },
+        "compile_and_first": 1839.175,
+        "subtotal": 2002.092
+      },
+      "WindowC": {
+        "description": "Share round expressions and evaluate smaller transforms",
+        "bundle_sha256": "214a0eee521fed048292c0fa746d64d8ff42b1d7d7a5c5d534d1ace178e4928e",
+        "phases": {
+          "compile": 849.81,
+          "typecheck": 4.984,
+          "dump": 1.925,
+          "export": 73.458,
+          "leanchecker": 978.688,
+          "baseline": 69.978,
+          "audit": 30.98
+        },
+        "compile_and_first": 1828.498,
+        "subtotal": 2002.914
+      }
     },
-    {
-      "name": "SeedOnly",
-      "description": "Pass the starting lanes directly",
-      "compile": 7.16,
-      "leanchecker": 6.449
-    },
-    {
-      "name": "SinkOnly",
-      "description": "Pack the final lanes directly",
-      "compile": 7.087,
-      "leanchecker": 6.451
-    },
-    {
-      "name": "PlainSink",
-      "description": "Skip final lane complements before extraction",
-      "compile": 7.081,
-      "leanchecker": 6.439
-    },
-    {
-      "name": "BalancedEnd",
-      "description": "Balance output packing and use direct inputs with no final complements",
-      "compile": 7.165,
-      "leanchecker": 6.256,
-      "additional_replays": [
-        6.615,
-        6.601,
-        6.495,
-        6.506
-      ]
-    },
-    {
-      "name": "ExactFirst",
-      "description": "Substitute the starting state in round one",
-      "compile": 7.17,
-      "leanchecker": 6.404
-    },
-    {
-      "name": "EarlyFirst",
-      "description": "Simplify constant expressions in round one",
-      "compile": 7.095,
-      "leanchecker": 6.417
-    },
-    {
-      "name": "EarlyWide",
-      "description": "Inline the simplified first round",
-      "compile": 7.142,
-      "leanchecker": 6.468
-    },
-    {
-      "name": "ReadyMask",
-      "description": "Give the rotation masks separate names",
-      "compile": 7.293,
-      "leanchecker": 6.489
-    },
-    {
-      "name": "EarlyStream",
-      "description": "Inline the five column parities",
-      "compile": 7.204,
-      "leanchecker": 6.38,
-      "additional_replays": [
-        6.682,
-        6.714,
-        6.657,
-        6.582
-      ]
-    },
-    {
-      "name": "LeanState",
-      "description": "Inline the five corrections in the mixing step",
-      "compile": 7.102,
-      "leanchecker": 6.398
-    },
-    {
-      "name": "LeanRound",
-      "description": "Specialize the return type of the round function",
-      "compile": 7.235,
-      "leanchecker": 6.336,
-      "additional_replays": [
-        6.66,
-        6.661,
-        6.703,
-        6.538
-      ]
-    },
-    {
-      "name": "PairedRC",
-      "description": "Combine two rounds per function call",
-      "compile": 7.466,
-      "leanchecker": 6.622
-    },
-    {
-      "name": "FullRamp",
-      "description": "Expand the input bits with fixed shifts",
-      "compile": 7.479,
-      "leanchecker": 7.151
+    "arm64": {
+      "WindowC": {
+        "description": "Shared rounds and selective transforms",
+        "bundle_sha256": "214a0eee521fed048292c0fa746d64d8ff42b1d7d7a5c5d534d1ace178e4928e",
+        "phases": {
+          "compile": 552.726,
+          "typecheck": 0.757,
+          "dump": 1.823,
+          "export": 67.467,
+          "leanchecker": 504.442,
+          "baseline": 64.203,
+          "audit": 26.264
+        },
+        "export_sha256": "8c7a35cbf201da01e306b6e0fc43403000730035405f6c1a6ae2af54fab8356c",
+        "export_bytes": 218162752,
+        "peak_rss_kib": 5998000,
+        "compile_and_first": 1057.168,
+        "subtotal": 1215.102
+      },
+      "DeepB": {
+        "description": "Expand reads, projections and bit permutations",
+        "bundle_sha256": "22beac6c7e877e72f3176f62af0e252cf84bb012c6f262fcb36fb05c1b0a33bb",
+        "phases": {
+          "compile": 510.743,
+          "typecheck": 0.746,
+          "dump": 1.81,
+          "export": 67.154,
+          "leanchecker": 473.52,
+          "baseline": 63.682,
+          "audit": 26.557
+        },
+        "export_sha256": "5ae667d1612fc468eaed75a039c6b93bd620fb9fb16f43b78bb5cf6182e2a57b",
+        "export_bytes": 218793803,
+        "peak_rss_kib": 6197708,
+        "compile_and_first": 984.263,
+        "subtotal": 1141.656
+      },
+      "RampFast": {
+        "description": "Fold parities, streamline row declarations and simplify the input",
+        "bundle_sha256": "02e230bc724ceab2aaeb8a1a94c523dbf5229acc4fd387cbde0140d6545fc0a4",
+        "phases": {
+          "compile": 446.918,
+          "typecheck": 0.763,
+          "dump": 1.801,
+          "export": 66.655,
+          "leanchecker": 424.127,
+          "baseline": 62.785,
+          "audit": 26.226
+        },
+        "export_sha256": "ff196d9a8eb6ea77f289f3683954fef2d10fdc1206896a9e1d7531f0188eae49",
+        "export_bytes": 216442761,
+        "peak_rss_kib": 4780668,
+        "compile_and_first": 871.045,
+        "subtotal": 1026.711
+      },
+      "CountB": {
+        "description": "Count masks directly and specialize column reads",
+        "bundle_sha256": "b3b6dfd9e2a3a1718fc4e1b706d52c6d65c3e1e8979b3deb627831960328c2da",
+        "phases": {
+          "compile": 452.771,
+          "typecheck": 0.639,
+          "dump": 1.791,
+          "export": 65.911,
+          "leanchecker": 420.094,
+          "baseline": 44.654,
+          "audit": 15.361
+        },
+        "export_sha256": "c1efe7cffcd5205d212fde597fe224d992adcb7c3c7bec3e1b4fd563804c2ee9",
+        "export_bytes": 164829143,
+        "peak_rss_kib": 4753256,
+        "compile_and_first": 872.865,
+        "subtotal": 998.791
+      },
+      "StraightA": {
+        "description": "Join 64 columns and transpose once per group",
+        "bundle_sha256": "843a867ebff64ec92c1aed6d071a4b0b9d5cee939a996f9f2c37624ffc8fcdd4",
+        "phases": {
+          "compile": 497.108,
+          "typecheck": 0.685,
+          "dump": 1.729,
+          "export": 65.335,
+          "leanchecker": 448.024,
+          "baseline": 44.043,
+          "audit": 14.519
+        },
+        "export_sha256": "2b85185dc4e5575585cfb5d5e22f9835af85029a812d6a221452723e71a38795",
+        "export_bytes": 158565780,
+        "peak_rss_kib": 4397024,
+        "compile_and_first": 945.132,
+        "subtotal": 1069.029
+      },
+      "ClearB": {
+        "description": "Keep the join and read short fragments directly",
+        "bundle_sha256": "8a3bebf1800f1ccbb4bd86e1b3acc024016d870f67f4295dc6c417a926599b75",
+        "phases": {
+          "compile": 421.86,
+          "typecheck": 0.688,
+          "dump": 1.756,
+          "export": 66.064,
+          "leanchecker": 429.194,
+          "baseline": 43.839,
+          "audit": 14.413
+        },
+        "export_sha256": "3c13f74ba92a19af55e48675e1ab4274a5e67b3469b343fe3839c696c1345f5c",
+        "export_bytes": 158664182,
+        "peak_rss_kib": 4335552,
+        "compile_and_first": 851.054,
+        "subtotal": 975.37
+      },
+      "PackedTop": {
+        "description": "Share the final lookup over each set of 16 outputs",
+        "bundle_sha256": "b85b9584ba24c5095a9700a1a3308e234d58240f77cc6d17de4c10ed8c509b73",
+        "phases": {
+          "compile": 446.921,
+          "typecheck": 0.814,
+          "dump": 1.895,
+          "export": 66.076,
+          "leanchecker": 386.281,
+          "baseline": 43.971,
+          "audit": 14.594
+        },
+        "export_sha256": "b96031a108bae4d174371c28687161de27bad8adbc2d4de8a94c032a0bd7f035",
+        "export_bytes": 158821288,
+        "peak_rss_kib": 4337632,
+        "compile_and_first": 833.202,
+        "subtotal": 957.843
+      },
+      "SmallNat": {
+        "description": "Encode the output words in four pieces (CPUs 6 and 7)",
+        "bundle_sha256": "eb7c7490137ee3e9c94380df8f6576cc7133b6ba6b85977a138ff87256d03ab8",
+        "phases": {
+          "compile": 508.391,
+          "typecheck": 0.692,
+          "dump": 1.836,
+          "export": 31.807,
+          "leanchecker": 410.085,
+          "baseline": 37.714,
+          "audit": 15.627
+        },
+        "export_sha256": "11a219a84829e7f59e248612956763166bfb7504cac049c16a52a078d1f289f3",
+        "export_bytes": 169881026,
+        "peak_rss_kib": 4348512,
+        "compile_and_first": 918.476,
+        "subtotal": 1003.624
+      },
+      "ReadRepeat": {
+        "description": "Repeat the shared lookup on CPUs 18 and 19",
+        "bundle_sha256": "b85b9584ba24c5095a9700a1a3308e234d58240f77cc6d17de4c10ed8c509b73",
+        "phases": {
+          "compile": 398.38,
+          "typecheck": 0.691,
+          "dump": 1.739,
+          "export": 65.266,
+          "leanchecker": 368.076,
+          "baseline": 43.996,
+          "audit": 14.461
+        },
+        "export_sha256": "b96031a108bae4d174371c28687161de27bad8adbc2d4de8a94c032a0bd7f035",
+        "export_bytes": 158821288,
+        "peak_rss_kib": 4335616,
+        "compile_and_first": 766.456,
+        "subtotal": 890.179
+      },
+      "FourLimb": {
+        "description": "Repeat the four-piece version on CPUs 18 and 19 (alternate)",
+        "bundle_sha256": "eb7c7490137ee3e9c94380df8f6576cc7133b6ba6b85977a138ff87256d03ab8",
+        "phases": {
+          "compile": 417.238,
+          "typecheck": 0.702,
+          "dump": 1.751,
+          "export": 31.175,
+          "leanchecker": 358.944,
+          "baseline": 37.306,
+          "audit": 15.217
+        },
+        "export_sha256": "11a219a84829e7f59e248612956763166bfb7504cac049c16a52a078d1f289f3",
+        "export_bytes": 169881026,
+        "peak_rss_kib": 4334152,
+        "compile_and_first": 776.182,
+        "subtotal": 859.88
+      },
+      "Uplift": {
+        "description": "Transform upward and read 16 separate fields",
+        "bundle_sha256": "6afd231be388aa7e5fcb0c97791d2df12cbe11868953b871b0383c6fd3f2c5fd",
+        "phases": {
+          "compile": 461.899,
+          "typecheck": 0.713,
+          "dump": 1.782,
+          "export": 31.593,
+          "leanchecker": 420.378,
+          "baseline": 37.362,
+          "audit": 15.31
+        },
+        "export_sha256": "637ec77e4f593cc65942a458c3b2fad602d35cf3011aa8df3c250e7a5cacf19b",
+        "export_bytes": 168792248,
+        "peak_rss_kib": 4319680,
+        "compile_and_first": 882.277,
+        "subtotal": 966.542
+      },
+      "TrimA": {
+        "description": "Mask before shifting and group the last three fields (PR)",
+        "bundle_sha256": "a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f",
+        "phases": {
+          "compile": 442.435,
+          "typecheck": 0.691,
+          "dump": 1.762,
+          "export": 31.07,
+          "leanchecker": 407.006,
+          "baseline": 36.809,
+          "audit": 14.926
+        },
+        "export_sha256": "e055b6bb7975c49191bcfabfd08449c97727384829ba3f98acca08b86cdd24e9",
+        "export_bytes": 168907685,
+        "peak_rss_kib": 4347380,
+        "compile_and_first": 849.441,
+        "subtotal": 932.246
+      }
     }
-  ]
+  },
+  "first_group_replays_arm64": {
+    "compare-first": {
+      "earlier": "RowPack",
+      "later": "WindowC",
+      "description": "Compute only the selected transform branches",
+      "runs": [
+        {
+          "name": "RowPack",
+          "elapsed": 10.82,
+          "user_s": 10.56,
+          "max_rss_kib": 663948
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 10.07,
+          "user_s": 9.84,
+          "max_rss_kib": 627352
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 10.09,
+          "user_s": 9.85,
+          "max_rss_kib": 627352
+        },
+        {
+          "name": "RowPack",
+          "elapsed": 10.86,
+          "user_s": 10.6,
+          "max_rss_kib": 663948
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 10.07,
+          "user_s": 9.87,
+          "max_rss_kib": 627336
+        },
+        {
+          "name": "RowPack",
+          "elapsed": 10.84,
+          "user_s": 10.6,
+          "max_rss_kib": 664044
+        },
+        {
+          "name": "RowPack",
+          "elapsed": 10.84,
+          "user_s": 10.59,
+          "max_rss_kib": 663948
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 10.07,
+          "user_s": 9.86,
+          "max_rss_kib": 627340
+        }
+      ]
+    },
+    "fullB": {
+      "earlier": "WindowC",
+      "later": "DeepB",
+      "description": "Expand the output selector",
+      "runs": [
+        {
+          "name": "DeepB",
+          "elapsed": 9.47,
+          "user_s": 9.24,
+          "max_rss_kib": 618928
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 10.12,
+          "user_s": 9.88,
+          "max_rss_kib": 618964
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 10.1,
+          "user_s": 9.86,
+          "max_rss_kib": 618968
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.49,
+          "user_s": 9.27,
+          "max_rss_kib": 618932
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 10.11,
+          "user_s": 9.85,
+          "max_rss_kib": 618952
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.47,
+          "user_s": 9.25,
+          "max_rss_kib": 618868
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.43,
+          "user_s": 9.21,
+          "max_rss_kib": 618932
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 9.97,
+          "user_s": 9.73,
+          "max_rss_kib": 618964
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.55,
+          "user_s": 9.33,
+          "max_rss_kib": 618928
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 11.32,
+          "user_s": 11.08,
+          "max_rss_kib": 618968
+        },
+        {
+          "name": "WindowC",
+          "elapsed": 11.42,
+          "user_s": 11.17,
+          "max_rss_kib": 618100
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.59,
+          "user_s": 9.37,
+          "max_rss_kib": 618932
+        }
+      ]
+    },
+    "fullLow": {
+      "earlier": "DeepB",
+      "later": "LowB",
+      "description": "Fold the first three fields as parities",
+      "runs": [
+        {
+          "name": "LowB",
+          "elapsed": 9.16,
+          "user_s": 8.96,
+          "max_rss_kib": 592796
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.5,
+          "user_s": 9.28,
+          "max_rss_kib": 618668
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.54,
+          "user_s": 9.31,
+          "max_rss_kib": 618652
+        },
+        {
+          "name": "LowB",
+          "elapsed": 9.19,
+          "user_s": 8.98,
+          "max_rss_kib": 592796
+        },
+        {
+          "name": "LowB",
+          "elapsed": 9.18,
+          "user_s": 8.98,
+          "max_rss_kib": 592796
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.36,
+          "user_s": 9.14,
+          "max_rss_kib": 618712
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 10.8,
+          "user_s": 9.18,
+          "max_rss_kib": 615792
+        },
+        {
+          "name": "LowB",
+          "elapsed": 10.89,
+          "user_s": 8.8,
+          "max_rss_kib": 592096
+        }
+      ]
+    },
+    "ledgerVsDeep": {
+      "earlier": "DeepB",
+      "later": "LedgerA",
+      "description": "Fold parities and skip individual row compilation",
+      "runs": [
+        {
+          "name": "LedgerA",
+          "elapsed": 8.98,
+          "user_s": 8.77,
+          "max_rss_kib": 590920
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.29,
+          "user_s": 9.07,
+          "max_rss_kib": 614824
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.37,
+          "user_s": 9.15,
+          "max_rss_kib": 614824
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 9.16,
+          "user_s": 8.96,
+          "max_rss_kib": 590616
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 9.01,
+          "user_s": 8.79,
+          "max_rss_kib": 590860
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.32,
+          "user_s": 9.11,
+          "max_rss_kib": 614812
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.36,
+          "user_s": 9.16,
+          "max_rss_kib": 614872
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 9.16,
+          "user_s": 8.97,
+          "max_rss_kib": 590920
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.47,
+          "user_s": 9.25,
+          "max_rss_kib": 614872
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 9.17,
+          "user_s": 8.96,
+          "max_rss_kib": 590604
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 9.13,
+          "user_s": 8.93,
+          "max_rss_kib": 590604
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.48,
+          "user_s": 9.26,
+          "max_rss_kib": 614820
+        }
+      ]
+    },
+    "rampCandidates": {
+      "earlier": "DeepB",
+      "later": "RampFast",
+      "description": "Include the closed-form input and change multiplication order",
+      "runs": [
+        {
+          "name": "DeepB",
+          "elapsed": 9.28,
+          "user_s": 9.1,
+          "max_rss_kib": 615000
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.64,
+          "user_s": 8.46,
+          "max_rss_kib": 587088
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 8.99,
+          "user_s": 8.8,
+          "max_rss_kib": 591032
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 8.95,
+          "user_s": 8.77,
+          "max_rss_kib": 591036
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.61,
+          "user_s": 8.43,
+          "max_rss_kib": 587236
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.3,
+          "user_s": 9.08,
+          "max_rss_kib": 614972
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.62,
+          "user_s": 8.42,
+          "max_rss_kib": 587092
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.31,
+          "user_s": 9.1,
+          "max_rss_kib": 614928
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 8.99,
+          "user_s": 8.76,
+          "max_rss_kib": 591036
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 8.99,
+          "user_s": 8.77,
+          "max_rss_kib": 591032
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.5,
+          "user_s": 9.28,
+          "max_rss_kib": 614972
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.8,
+          "user_s": 8.61,
+          "max_rss_kib": 587040
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.8,
+          "user_s": 8.62,
+          "max_rss_kib": 587084
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 9.18,
+          "user_s": 8.96,
+          "max_rss_kib": 590708
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.49,
+          "user_s": 9.28,
+          "max_rss_kib": 614968
+        },
+        {
+          "name": "DeepB",
+          "elapsed": 9.49,
+          "user_s": 9.3,
+          "max_rss_kib": 614976
+        },
+        {
+          "name": "LedgerA",
+          "elapsed": 9.19,
+          "user_s": 9.0,
+          "max_rss_kib": 590700
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.82,
+          "user_s": 8.61,
+          "max_rss_kib": 587044
+        }
+      ]
+    },
+    "checkPanel": {
+      "earlier": "RampFast",
+      "later": "PanelsB",
+      "description": "Read each saved row directly and use two groups of 50",
+      "runs": [
+        {
+          "name": "PanelsB",
+          "elapsed": 8.7,
+          "user_s": 8.48,
+          "max_rss_kib": 587104
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.82,
+          "user_s": 8.61,
+          "max_rss_kib": 587072
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.81,
+          "user_s": 8.62,
+          "max_rss_kib": 587140
+        },
+        {
+          "name": "PanelsB",
+          "elapsed": 8.71,
+          "user_s": 8.51,
+          "max_rss_kib": 587112
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.79,
+          "user_s": 8.59,
+          "max_rss_kib": 587288
+        },
+        {
+          "name": "PanelsB",
+          "elapsed": 8.7,
+          "user_s": 8.5,
+          "max_rss_kib": 587108
+        },
+        {
+          "name": "PanelsB",
+          "elapsed": 8.71,
+          "user_s": 8.51,
+          "max_rss_kib": 587112
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.81,
+          "user_s": 8.61,
+          "max_rss_kib": 587144
+        }
+      ]
+    },
+    "rawrowPairs": {
+      "earlier": "CountB",
+      "later": "RawRow",
+      "description": "Use explicit reflexivity proof terms",
+      "runs": [
+        {
+          "name": "RawRow",
+          "elapsed": 8.58,
+          "user_s": 8.38,
+          "max_rss_kib": 585236
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.68,
+          "user_s": 8.5,
+          "max_rss_kib": 587292
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.69,
+          "user_s": 8.5,
+          "max_rss_kib": 587292
+        },
+        {
+          "name": "RawRow",
+          "elapsed": 8.6,
+          "user_s": 8.41,
+          "max_rss_kib": 585380
+        },
+        {
+          "name": "RawRow",
+          "elapsed": 8.61,
+          "user_s": 8.4,
+          "max_rss_kib": 585224
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.67,
+          "user_s": 8.47,
+          "max_rss_kib": 587288
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.67,
+          "user_s": 8.48,
+          "max_rss_kib": 587292
+        },
+        {
+          "name": "RawRow",
+          "elapsed": 8.6,
+          "user_s": 8.41,
+          "max_rss_kib": 585232
+        }
+      ]
+    },
+    "widthpairs": {
+      "earlier": "RawRow",
+      "later": "Width64",
+      "description": "Read 64 columns at once",
+      "runs": [
+        {
+          "name": "CountB",
+          "elapsed": 8.81,
+          "user_s": 8.6,
+          "max_rss_kib": 587324
+        },
+        {
+          "name": "RawRow",
+          "elapsed": 8.49,
+          "user_s": 8.29,
+          "max_rss_kib": 585260
+        },
+        {
+          "name": "Width32",
+          "elapsed": 8.48,
+          "user_s": 8.27,
+          "max_rss_kib": 587324
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.37,
+          "user_s": 8.17,
+          "max_rss_kib": 585252
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.39,
+          "user_s": 8.16,
+          "max_rss_kib": 585252
+        },
+        {
+          "name": "Width32",
+          "elapsed": 8.48,
+          "user_s": 8.27,
+          "max_rss_kib": 587316
+        },
+        {
+          "name": "RawRow",
+          "elapsed": 8.44,
+          "user_s": 8.24,
+          "max_rss_kib": 585276
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.53,
+          "user_s": 8.31,
+          "max_rss_kib": 587336
+        },
+        {
+          "name": "Width32",
+          "elapsed": 8.41,
+          "user_s": 8.2,
+          "max_rss_kib": 587324
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.53,
+          "user_s": 8.32,
+          "max_rss_kib": 587332
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.29,
+          "user_s": 8.08,
+          "max_rss_kib": 585276
+        },
+        {
+          "name": "RawRow",
+          "elapsed": 8.44,
+          "user_s": 8.25,
+          "max_rss_kib": 585316
+        },
+        {
+          "name": "RawRow",
+          "elapsed": 8.45,
+          "user_s": 8.24,
+          "max_rss_kib": 585424
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.28,
+          "user_s": 8.08,
+          "max_rss_kib": 585264
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.54,
+          "user_s": 8.32,
+          "max_rss_kib": 587336
+        },
+        {
+          "name": "Width32",
+          "elapsed": 8.43,
+          "user_s": 8.22,
+          "max_rss_kib": 587324
+        }
+      ]
+    },
+    "straightPairs": {
+      "earlier": "Width64",
+      "later": "StraightA",
+      "description": "Delay the bit permutation until after the join",
+      "runs": [
+        {
+          "name": "CountB",
+          "elapsed": 8.63,
+          "user_s": 8.42,
+          "max_rss_kib": 587336
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.41,
+          "user_s": 8.21,
+          "max_rss_kib": 585272
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.14,
+          "user_s": 7.95,
+          "max_rss_kib": 585108
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.16,
+          "user_s": 7.94,
+          "max_rss_kib": 585100
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.43,
+          "user_s": 8.21,
+          "max_rss_kib": 585264
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.69,
+          "user_s": 8.49,
+          "max_rss_kib": 587332
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.48,
+          "user_s": 8.27,
+          "max_rss_kib": 585272
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.24,
+          "user_s": 8.03,
+          "max_rss_kib": 585108
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.85,
+          "user_s": 8.62,
+          "max_rss_kib": 587336
+        },
+        {
+          "name": "CountB",
+          "elapsed": 9.62,
+          "user_s": 9.41,
+          "max_rss_kib": 587336
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.2,
+          "user_s": 7.98,
+          "max_rss_kib": 585108
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.43,
+          "user_s": 8.23,
+          "max_rss_kib": 585272
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.16,
+          "user_s": 7.94,
+          "max_rss_kib": 585108
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.71,
+          "user_s": 8.5,
+          "max_rss_kib": 587336
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.44,
+          "user_s": 8.23,
+          "max_rss_kib": 585272
+        },
+        {
+          "name": "Width64",
+          "elapsed": 8.5,
+          "user_s": 8.31,
+          "max_rss_kib": 585272
+        },
+        {
+          "name": "CountB",
+          "elapsed": 8.77,
+          "user_s": 8.57,
+          "max_rss_kib": 587320
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.19,
+          "user_s": 7.98,
+          "max_rss_kib": 585108
+        }
+      ]
+    },
+    "earlypairs": {
+      "earlier": "RampFast",
+      "later": "StraightA",
+      "description": "Combine mask counting and 64-column joins with the delayed permutation",
+      "runs": [
+        {
+          "name": "StraightA",
+          "elapsed": 8.14,
+          "user_s": 7.91,
+          "max_rss_kib": 585104
+        },
+        {
+          "name": "EarlyC",
+          "elapsed": 8.13,
+          "user_s": 7.91,
+          "max_rss_kib": 580300
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.81,
+          "user_s": 8.6,
+          "max_rss_kib": 587284
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.82,
+          "user_s": 8.6,
+          "max_rss_kib": 587280
+        },
+        {
+          "name": "EarlyC",
+          "elapsed": 8.13,
+          "user_s": 7.92,
+          "max_rss_kib": 580304
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.15,
+          "user_s": 7.94,
+          "max_rss_kib": 585108
+        },
+        {
+          "name": "EarlyC",
+          "elapsed": 8.15,
+          "user_s": 7.93,
+          "max_rss_kib": 580340
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.82,
+          "user_s": 8.61,
+          "max_rss_kib": 587228
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.14,
+          "user_s": 7.94,
+          "max_rss_kib": 585108
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.15,
+          "user_s": 7.94,
+          "max_rss_kib": 585108
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.81,
+          "user_s": 8.59,
+          "max_rss_kib": 587276
+        },
+        {
+          "name": "EarlyC",
+          "elapsed": 8.12,
+          "user_s": 7.91,
+          "max_rss_kib": 580304
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.78,
+          "user_s": 8.61,
+          "max_rss_kib": 587280
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.15,
+          "user_s": 7.93,
+          "max_rss_kib": 585108
+        },
+        {
+          "name": "EarlyC",
+          "elapsed": 8.15,
+          "user_s": 7.93,
+          "max_rss_kib": 580304
+        },
+        {
+          "name": "EarlyC",
+          "elapsed": 8.16,
+          "user_s": 7.93,
+          "max_rss_kib": 580340
+        },
+        {
+          "name": "StraightA",
+          "elapsed": 8.17,
+          "user_s": 7.96,
+          "max_rss_kib": 585104
+        },
+        {
+          "name": "RampFast",
+          "elapsed": 8.8,
+          "user_s": 8.59,
+          "max_rss_kib": 587224
+        }
+      ]
+    },
+    "digitsMatched": {
+      "earlier": "PackedTop",
+      "later": "SmallNat",
+      "description": "Split each saved word into four shorter numbers",
+      "runs": [
+        {
+          "name": "PackedTop",
+          "elapsed": 7.3,
+          "user_s": 7.1,
+          "max_rss_kib": 585000
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 7.21,
+          "user_s": 7.02,
+          "max_rss_kib": 585244
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 7.22,
+          "user_s": 7.02,
+          "max_rss_kib": 585356
+        },
+        {
+          "name": "PackedTop",
+          "elapsed": 7.31,
+          "user_s": 7.11,
+          "max_rss_kib": 585000
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 7.35,
+          "user_s": 7.16,
+          "max_rss_kib": 585336
+        },
+        {
+          "name": "PackedTop",
+          "elapsed": 7.44,
+          "user_s": 7.24,
+          "max_rss_kib": 585000
+        },
+        {
+          "name": "PackedTop",
+          "elapsed": 7.44,
+          "user_s": 7.25,
+          "max_rss_kib": 585000
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 7.36,
+          "user_s": 7.16,
+          "max_rss_kib": 585332
+        },
+        {
+          "name": "PackedTop",
+          "elapsed": 7.43,
+          "user_s": 7.24,
+          "max_rss_kib": 585000
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 7.28,
+          "user_s": 7.09,
+          "max_rss_kib": 585336
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 7.21,
+          "user_s": 7.02,
+          "max_rss_kib": 585336
+        },
+        {
+          "name": "PackedTop",
+          "elapsed": 7.45,
+          "user_s": 7.25,
+          "max_rss_kib": 585000
+        }
+      ]
+    },
+    "groupWidth": {
+      "earlier": "SmallNat",
+      "later": "FiveOrd",
+      "description": "Try five equal words per batch",
+      "runs": [
+        {
+          "name": "SmallNat",
+          "elapsed": 8.14,
+          "user_s": 7.95,
+          "max_rss_kib": 585336
+        },
+        {
+          "name": "FiveOrd",
+          "elapsed": 8.26,
+          "user_s": 8.04,
+          "max_rss_kib": 585128
+        },
+        {
+          "name": "FiveAlt",
+          "elapsed": 8.2,
+          "user_s": 8.0,
+          "max_rss_kib": 585080
+        },
+        {
+          "name": "FiveAlt",
+          "elapsed": 8.21,
+          "user_s": 8.02,
+          "max_rss_kib": 585084
+        },
+        {
+          "name": "FiveOrd",
+          "elapsed": 8.28,
+          "user_s": 8.07,
+          "max_rss_kib": 585128
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 8.13,
+          "user_s": 7.92,
+          "max_rss_kib": 585336
+        },
+        {
+          "name": "FiveOrd",
+          "elapsed": 8.26,
+          "user_s": 8.07,
+          "max_rss_kib": 585132
+        },
+        {
+          "name": "FiveAlt",
+          "elapsed": 8.22,
+          "user_s": 8.01,
+          "max_rss_kib": 585084
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 8.13,
+          "user_s": 7.95,
+          "max_rss_kib": 585336
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 8.2,
+          "user_s": 7.95,
+          "max_rss_kib": 585332
+        },
+        {
+          "name": "FiveAlt",
+          "elapsed": 8.21,
+          "user_s": 8.04,
+          "max_rss_kib": 585068
+        },
+        {
+          "name": "FiveOrd",
+          "elapsed": 8.26,
+          "user_s": 8.06,
+          "max_rss_kib": 585128
+        }
+      ]
+    },
+    "upSame": {
+      "earlier": "SmallNat",
+      "later": "Uplift",
+      "description": "Use 13 upward steps to avoid wide quotients",
+      "runs": [
+        {
+          "name": "SmallNat",
+          "elapsed": 8.11,
+          "user_s": 7.94,
+          "max_rss_kib": 585336
+        },
+        {
+          "name": "Uplift",
+          "elapsed": 9.23,
+          "user_s": 8.55,
+          "max_rss_kib": 638656
+        },
+        {
+          "name": "Uplift",
+          "elapsed": 9.25,
+          "user_s": 8.58,
+          "max_rss_kib": 638652
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 8.07,
+          "user_s": 7.91,
+          "max_rss_kib": 585320
+        },
+        {
+          "name": "Uplift",
+          "elapsed": 9.25,
+          "user_s": 8.6,
+          "max_rss_kib": 638644
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 8.11,
+          "user_s": 7.91,
+          "max_rss_kib": 585476
+        },
+        {
+          "name": "SmallNat",
+          "elapsed": 8.1,
+          "user_s": 7.92,
+          "max_rss_kib": 585336
+        },
+        {
+          "name": "Uplift",
+          "elapsed": 9.23,
+          "user_s": 8.59,
+          "max_rss_kib": 638640
+        }
+      ]
+    },
+    "upTrim": {
+      "earlier": "Uplift",
+      "later": "TrimA",
+      "description": "Use exact masks and extract three adjacent fields together",
+      "runs": [
+        {
+          "name": "Uplift",
+          "elapsed": 9.13,
+          "user_s": 8.49,
+          "max_rss_kib": 638652
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.74,
+          "user_s": 8.32,
+          "max_rss_kib": 654212
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.78,
+          "user_s": 8.3,
+          "max_rss_kib": 654216
+        },
+        {
+          "name": "Uplift",
+          "elapsed": 9.11,
+          "user_s": 8.44,
+          "max_rss_kib": 638832
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.76,
+          "user_s": 8.29,
+          "max_rss_kib": 654212
+        },
+        {
+          "name": "Uplift",
+          "elapsed": 9.07,
+          "user_s": 8.4,
+          "max_rss_kib": 638848
+        },
+        {
+          "name": "Uplift",
+          "elapsed": 9.09,
+          "user_s": 8.41,
+          "max_rss_kib": 638844
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.76,
+          "user_s": 8.26,
+          "max_rss_kib": 654212
+        }
+      ]
+    },
+    "colChoices": {
+      "earlier": "TrimA",
+      "later": "RouteThin",
+      "description": "Use a recursive table reader",
+      "runs": [
+        {
+          "name": "TrimA",
+          "elapsed": 8.93,
+          "user_s": 8.45,
+          "max_rss_kib": 654204
+        },
+        {
+          "name": "RouteRaw",
+          "elapsed": 8.99,
+          "user_s": 8.49,
+          "max_rss_kib": 654260
+        },
+        {
+          "name": "RouteThin",
+          "elapsed": 8.93,
+          "user_s": 8.49,
+          "max_rss_kib": 654324
+        },
+        {
+          "name": "RouteThin",
+          "elapsed": 8.91,
+          "user_s": 8.48,
+          "max_rss_kib": 654176
+        },
+        {
+          "name": "RouteRaw",
+          "elapsed": 8.96,
+          "user_s": 8.45,
+          "max_rss_kib": 654256
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 9.0,
+          "user_s": 8.51,
+          "max_rss_kib": 650376
+        },
+        {
+          "name": "RouteRaw",
+          "elapsed": 8.98,
+          "user_s": 8.48,
+          "max_rss_kib": 654252
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.95,
+          "user_s": 8.48,
+          "max_rss_kib": 650364
+        },
+        {
+          "name": "RouteThin",
+          "elapsed": 8.91,
+          "user_s": 8.47,
+          "max_rss_kib": 654184
+        },
+        {
+          "name": "RouteThin",
+          "elapsed": 8.96,
+          "user_s": 8.48,
+          "max_rss_kib": 650832
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.9,
+          "user_s": 8.43,
+          "max_rss_kib": 650372
+        },
+        {
+          "name": "RouteRaw",
+          "elapsed": 8.83,
+          "user_s": 8.33,
+          "max_rss_kib": 654256
+        }
+      ]
+    },
+    "earlyFocused": {
+      "earlier": "TrimA",
+      "later": "EarlyTrim",
+      "description": "Specialize constants in the first round",
+      "runs": [
+        {
+          "name": "TrimA",
+          "elapsed": 8.1,
+          "user_s": 7.7,
+          "max_rss_kib": 655812
+        },
+        {
+          "name": "EarlyTrim",
+          "elapsed": 8.06,
+          "user_s": 7.66,
+          "max_rss_kib": 651120
+        },
+        {
+          "name": "EarlyTrim",
+          "elapsed": 8.05,
+          "user_s": 7.64,
+          "max_rss_kib": 651132
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.1,
+          "user_s": 7.69,
+          "max_rss_kib": 655836
+        },
+        {
+          "name": "EarlyTrim",
+          "elapsed": 8.03,
+          "user_s": 7.63,
+          "max_rss_kib": 651128
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.14,
+          "user_s": 7.72,
+          "max_rss_kib": 655840
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.18,
+          "user_s": 7.74,
+          "max_rss_kib": 655872
+        },
+        {
+          "name": "EarlyTrim",
+          "elapsed": 8.1,
+          "user_s": 7.68,
+          "max_rss_kib": 651128
+        }
+      ]
+    },
+    "cleanFocused": {
+      "earlier": "TrimA",
+      "later": "CleanTrim",
+      "description": "Specialize the first round and omit the final lane complements",
+      "runs": [
+        {
+          "name": "TrimA",
+          "elapsed": 7.96,
+          "user_s": 7.53,
+          "max_rss_kib": 655972
+        },
+        {
+          "name": "CleanTrim",
+          "elapsed": 8.07,
+          "user_s": 7.67,
+          "max_rss_kib": 648940
+        },
+        {
+          "name": "CleanTrim",
+          "elapsed": 8.09,
+          "user_s": 7.65,
+          "max_rss_kib": 648952
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 8.12,
+          "user_s": 7.71,
+          "max_rss_kib": 655760
+        },
+        {
+          "name": "CleanTrim",
+          "elapsed": 8.09,
+          "user_s": 7.63,
+          "max_rss_kib": 648956
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 7.95,
+          "user_s": 7.54,
+          "max_rss_kib": 655940
+        },
+        {
+          "name": "TrimA",
+          "elapsed": 7.88,
+          "user_s": 7.47,
+          "max_rss_kib": 655984
+        },
+        {
+          "name": "CleanTrim",
+          "elapsed": 7.91,
+          "user_s": 7.47,
+          "max_rss_kib": 648948
+        }
+      ]
+    }
+  },
+  "partial_tests": {
+    "direct_read": {
+      "scope": "128 consecutive batches, numerical equalities only",
+      "runs": [
+        {
+          "test": "WindowB-raw128",
+          "phase": "leanchecker",
+          "elapsed": 11.61,
+          "peak_mib": 490
+        },
+        {
+          "test": "PairCols-raw128",
+          "phase": "leanchecker",
+          "elapsed": 13.47,
+          "peak_mib": 527
+        },
+        {
+          "test": "PairCols-raw128",
+          "phase": "leanchecker",
+          "elapsed": 12.074,
+          "peak_mib": 527
+        },
+        {
+          "test": "WindowB-raw128",
+          "phase": "leanchecker",
+          "elapsed": 11.246,
+          "peak_mib": 490
+        },
+        {
+          "test": "PairCols-raw128",
+          "phase": "leanchecker",
+          "elapsed": 12.823,
+          "peak_mib": 527
+        },
+        {
+          "test": "WindowB-raw128",
+          "phase": "leanchecker",
+          "elapsed": 11.518,
+          "peak_mib": 490
+        },
+        {
+          "test": "WindowB-raw128",
+          "phase": "leanchecker",
+          "elapsed": 11.279,
+          "peak_mib": 490
+        },
+        {
+          "test": "PairCols-raw128",
+          "phase": "leanchecker",
+          "elapsed": 12.55,
+          "peak_mib": 527
+        }
+      ]
+    },
+    "one_panel": {
+      "scope": "First 128 batches with the setup and 100 column joins",
+      "runs": [
+        {
+          "test": "PairCols-both",
+          "phase": "leanchecker",
+          "elapsed": 14.561,
+          "peak_mib": 641
+        },
+        {
+          "test": "WindowB-both",
+          "phase": "leanchecker",
+          "elapsed": 13.339,
+          "peak_mib": 607
+        },
+        {
+          "test": "WindowB-both",
+          "phase": "leanchecker",
+          "elapsed": 13.373,
+          "peak_mib": 607
+        },
+        {
+          "test": "PairCols-both",
+          "phase": "leanchecker",
+          "elapsed": 14.672,
+          "peak_mib": 641
+        },
+        {
+          "test": "WindowB-both",
+          "phase": "leanchecker",
+          "elapsed": 13.615,
+          "peak_mib": 607
+        },
+        {
+          "test": "PairCols-both",
+          "phase": "leanchecker",
+          "elapsed": 14.644,
+          "peak_mib": 641
+        },
+        {
+          "test": "PairCols-both",
+          "phase": "leanchecker",
+          "elapsed": 14.495,
+          "peak_mib": 641
+        },
+        {
+          "test": "WindowB-both",
+          "phase": "leanchecker",
+          "elapsed": 13.313,
+          "peak_mib": 607
+        }
+      ]
+    },
+    "halves": {
+      "scope": "96 batches numbered (8109 + 37*i) % 8192, numerical equalities only",
+      "runs": [
+        {
+          "test": "branchcmp-ref-96",
+          "phase": "compile",
+          "elapsed": 9.649,
+          "peak_mib": 2644
+        },
+        {
+          "test": "branchcmp-ref-96",
+          "phase": "leanchecker",
+          "elapsed": 8.889,
+          "peak_mib": 490
+        },
+        {
+          "test": "branchcmp-12_branch-96",
+          "phase": "compile",
+          "elapsed": 10.133,
+          "peak_mib": 2701
+        },
+        {
+          "test": "branchcmp-12_branch-96",
+          "phase": "leanchecker",
+          "elapsed": 8.89,
+          "peak_mib": 513
+        },
+        {
+          "test": "branchcmp-12_skip_branch-96",
+          "phase": "compile",
+          "elapsed": 10.283,
+          "peak_mib": 2694
+        },
+        {
+          "test": "branchcmp-12_skip_branch-96",
+          "phase": "leanchecker",
+          "elapsed": 8.739,
+          "peak_mib": 515
+        },
+        {
+          "test": "branchcmp-11_branch-96",
+          "phase": "compile",
+          "elapsed": 10.829,
+          "peak_mib": 2700
+        },
+        {
+          "test": "branchcmp-11_branch-96",
+          "phase": "leanchecker",
+          "elapsed": 9.437,
+          "peak_mib": 507
+        },
+        {
+          "test": "branchcmp-11_skip_branch-96",
+          "phase": "compile",
+          "elapsed": 10.713,
+          "peak_mib": 2690
+        },
+        {
+          "test": "branchcmp-11_skip_branch-96",
+          "phase": "leanchecker",
+          "elapsed": 9.314,
+          "peak_mib": 506
+        },
+        {
+          "test": "branchcmp-12_skip_branch-96",
+          "phase": "leanchecker",
+          "elapsed": 8.952,
+          "peak_mib": 515
+        },
+        {
+          "test": "branchcmp-ref-96",
+          "phase": "leanchecker",
+          "elapsed": 9.041,
+          "peak_mib": 490
+        },
+        {
+          "test": "branchcmp-12_branch-96",
+          "phase": "leanchecker",
+          "elapsed": 9.101,
+          "peak_mib": 513
+        }
+      ]
+    },
+    "eight_old": {
+      "scope": "8 numerical batches, previous layout",
+      "runs": [
+        {
+          "test": "base-FastJoin-8",
+          "phase": "compile",
+          "elapsed": 1.395,
+          "peak_mib": 2354
+        },
+        {
+          "test": "base-FastJoin-8",
+          "phase": "leanchecker",
+          "elapsed": 0.76,
+          "peak_mib": 475
+        },
+        {
+          "test": "base-FastJoin-8",
+          "phase": "leanchecker-paranoid",
+          "elapsed": 0.824,
+          "peak_mib": 389
+        },
+        {
+          "test": "base-FastJoin-8",
+          "phase": "lean4lean",
+          "elapsed": 0.883,
+          "peak_mib": 402
+        },
+        {
+          "test": "base-FastJoin-8",
+          "phase": "nanoda_bin",
+          "elapsed": 26.018,
+          "peak_mib": 778
+        },
+        {
+          "test": "base-FastJoin-8",
+          "phase": "con-leche",
+          "elapsed": 0.699,
+          "peak_mib": 784
+        },
+        {
+          "test": "base-FastJoin-8",
+          "phase": "con-ron",
+          "elapsed": 2.731,
+          "peak_mib": 845
+        }
+      ]
+    },
+    "eight_cells": {
+      "scope": "8 numerical batches, adjacent 64-bit cells",
+      "runs": [
+        {
+          "test": "cleanA-Slice-8",
+          "phase": "compile",
+          "elapsed": 1.788,
+          "peak_mib": 2510
+        },
+        {
+          "test": "cleanA-Slice-8",
+          "phase": "leanchecker",
+          "elapsed": 1.151,
+          "peak_mib": 630
+        },
+        {
+          "test": "cleanA-Slice-8",
+          "phase": "leanchecker-paranoid",
+          "elapsed": 1.212,
+          "peak_mib": 549
+        },
+        {
+          "test": "cleanA-Slice-8",
+          "phase": "lean4lean",
+          "elapsed": 1.243,
+          "peak_mib": 556
+        },
+        {
+          "test": "cleanA-Slice-8",
+          "phase": "nanoda_bin",
+          "elapsed": 1.336,
+          "peak_mib": 1045
+        },
+        {
+          "test": "cleanA-Slice-8",
+          "phase": "con-leche",
+          "elapsed": 0.972,
+          "peak_mib": 1108
+        },
+        {
+          "test": "cleanA-Slice-8",
+          "phase": "con-ron",
+          "elapsed": 3.968,
+          "peak_mib": 1124
+        }
+      ]
+    }
+  },
+  "current": "TrimA",
+  "previous_track": "https://github.com/evgk/keccak-proving/tree/faac7dae6396b9358a0717a6f6c03ce8e2be9cc2/reproduction/keccak-1621-optimized",
+  "original": "https://github.com/evgk/keccak-proving/blob/8f6422d788bb0869af42ad9e31af1fa233f93d7f/reproduction/keccak-1621-v7/measurements/timings.json",
+  "earlier_fourth_replay": {
+    "checker": "nanoda_bin",
+    "export_sha256": "50fd02ea98b2736f1d8478e5727c68e9a11fe9cedc33428bded28c5c76f8a2f1",
+    "seconds": 1356.313,
+    "status": 0
+  }
 }

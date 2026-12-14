@@ -20,12 +20,12 @@ def TargetSignature.target := ∀(g : Nat)
           (List.finRange (1600 + g)).foldl (fun acc u => xor acc (c k u && w u)) (c0 k) =
             (keccakF state).bit k)), 1621 ≤ g
 
-example : TargetSignature.target := B_2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263.keccakF_xor_and_circuit_ge_1621
-#print axioms B_2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263.keccakF_xor_and_circuit_ge_1621
+example : TargetSignature.target := B_a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f.keccakF_xor_and_circuit_ge_1621
+#print axioms B_a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f.keccakF_xor_and_circuit_ge_1621
 
 open Lean in
 run_cmd do
-  let actual ← getConstInfo ``B_2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263.keccakF_xor_and_circuit_ge_1621
+  let actual ← getConstInfo ``B_a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f.keccakF_xor_and_circuit_ge_1621
   let expected ← getConstInfo ``TargetSignature.target
   unless expected.value? == some actual.type do
     throwError "The elaborated target disagrees with the theorem type"

@@ -15,13 +15,13 @@
   ],
   "proof_body_uses": [],
   "declaration_axioms": {
-    "B_2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263.keccakF_xor_and_circuit_ge_1621": [
+    "B_a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f.keccakF_xor_and_circuit_ge_1621": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ]
   },
-  "export_closure_hash": "9ba73c9d12a0b2ee94771b3b07690a73a890fd47c70295b2ef54219f178a080e",
+  "export_closure_hash": "849a07ca2168dba4d5c88eec512e8a4ab85d38938313a42fc96844ae1da3a2e8",
   "dependency_statement_hashes": {},
   "dependency_export_closure_hashes": {}
 }

@@ -6,38 +6,37 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Combinatorics.Colex
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Nat.Bitwise
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.Eval
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 
-namespace B_2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263
+namespace B_a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 /- Full-round Keccak-f[1600] in the chronological XOR-AND model.
 A suffix of at most 1599 gates disappears under some nonzero mask of
 the 1600 outputs. A 21-gate prefix then has degree at most 22. A rank
 test on high coefficients of a 26-dimensional restriction excludes it.
 
-We reuse the filtration of PR 826, building on PRs 10, 404, 476, 511
+We specialize the filtration of PR 826, building on PRs 10, 404, 476, 511
 and 519. PR 257 motivates the 26-variable certificate. PR 855 studies
 the minimum support for degree certificates. Here the permutation,
 coefficient extraction, witness bits and rank are all checked in Lean.
-The two local commands produce ordinary def and theorem declarations.
+The local commands produce ordinary def and theorem declarations.
 Every computed table is untrusted until its equality proof is checked.
 -/
+
+set_option Elab.async false
+set_option linter.all false
+
+set_option maxHeartbeats 2000000
 
 -- Found
 section
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 -- The prefix saturation and affine-product dimension arguments reuse PR 511.
 -- The Boolean monomial representation adapts the work of using-system in PR 476.
-set_option Elab.async false
-set_option linter.all false
-set_option maxHeartbeats 2000000
 namespace SaturatedDegree
 abbrev F := ZMod 2
 abbrev Sig (X : Type) := X → F
@@ -89,24 +88,19 @@ end
 
 -- Layer
 section
-set_option Elab.async false
-set_option linter.all false
-set_option maxHeartbeats 2000000
 open SaturatedDegree Module
 namespace WeightedPrefix
-variable {X : Type} {L V B W : Submodule F (Sig X)} {d : ℕ} {x y z : Sig X}
+variable {X : Type} {L B : Submodule F (Sig X)} {d : ℕ} {x y z : Sig X}
 
-/-- The filtration with weight one on L and weight two on V. -/
-inductive Tier (L V : Submodule F (Sig X)) : ℕ → Sig X → Prop where
-  | zero (d : ℕ) : Tier L V d 0
-  | one : Tier L V 0 1
-  | weaken {d e : ℕ} {f : Sig X} : Tier L V d f → d ≤ e → Tier L V e f
-  | add {d : ℕ} {f g : Sig X} : Tier L V d f → Tier L V d g → Tier L V d (f+g)
-  | light {d : ℕ} {a f : Sig X} : a ∈ L → Tier L V d f → Tier L V (d+1) (a*f)
-  | heavy {d : ℕ} {a f : Sig X} : a ∈ V → Tier L V d f → Tier L V (d+2) (a*f)
+/-- Products of at most d available wires and sums of such products. -/
+inductive Tier (L : Submodule F (Sig X)) : ℕ → Sig X → Prop where
+  | zero (d : ℕ) : Tier L d 0
+  | one : Tier L 0 1
+  | weaken {d e : ℕ} {f : Sig X} : Tier L d f → d ≤ e → Tier L e f
+  | add {d : ℕ} {f g : Sig X} : Tier L d f → Tier L d g → Tier L d (f+g)
+  | light {d : ℕ} {a f : Sig X} : a ∈ L → Tier L d f → Tier L (d+1) (a*f)
 
-theorem light (h : x∈L) : Tier L V 1 x := by simpa using Tier.light h (Tier.one (V:=V))
-theorem heavy (h : x∈V) : Tier L V 2 x := by simpa using Tier.heavy h (Tier.one (L:=L))
+theorem light (h : x∈L) : Tier L 1 x := by simpa using Tier.light h Tier.one
 
 theorem idem (z : Sig X) : z*z=z := by
   funext j
@@ -118,36 +112,24 @@ theorem mark_mul (z a f : Sig X) :
 
 /-- Substitution charges one unit even if arbitrarily many factors contain
 the same pivot. The second estimate handles that pivot in advance. -/
-theorem transport (w : ℕ) (hw : w≤2) (hz : Tier B W (w+1) z)
-    (small : ∀ f∈L, f∈B ∨ (w≤1 ∧ ∃ u∈B, f=z+u))
-    (big : ∀ f∈V, f∈W ∨ ∃ u∈W, f=z+u)
-    (h : Tier L V d x) :
-    Tier B W (d+1) x ∧ Tier B W (d+1+w) (z*x) := by
+theorem transport (hz : Tier B 2 z) (small : ∀ f∈L, f∈B ∨ ∃ u∈B, f=z+u)
+    (h : Tier L d x) : Tier B (d+1) x ∧ Tier B (d+2) (z*x) := by
   induction h with
   | zero d => exact ⟨.zero _, by rw [mul_zero]; exact .zero _⟩
   | one =>
     refine ⟨.weaken .one (by omega),?_⟩
     rw [mul_one]
-    exact hz.weaken (by omega)
+    exact hz
   | weaken h he ih => exact ⟨ih.1.weaken (by omega),ih.2.weaken (by omega)⟩
   | add _ _ ih ig => exact ⟨ih.1.add ig.1,by rw [mul_add]; exact ih.2.add ig.2⟩
   | @light j a f ha _ ih =>
-    rcases small a ha with ha | ⟨h1,u,hu,rfl⟩
+    rcases small a ha with ha | ⟨u,hu,rfl⟩
     · refine ⟨.light ha ih.1,?_⟩
       rw [mul_left_comm]
       exact (Tier.light ha ih.2).weaken (by omega)
     · rw [mark_mul,add_mul]
       exact ⟨.add (ih.2.weaken (by omega)) (.light hu ih.1),
         .add (ih.2.weaken (by omega)) ((Tier.light hu ih.2).weaken (by omega))⟩
-  | @heavy j a f ha _ ih =>
-    rcases big a ha with ha | ⟨u,hu,rfl⟩
-    · refine ⟨(Tier.heavy ha ih.1).weaken (by omega),?_⟩
-      rw [mul_left_comm]
-      exact (Tier.heavy ha ih.2).weaken (by omega)
-    · rw [mark_mul,add_mul]
-      exact ⟨.add (ih.2.weaken (by omega)) ((Tier.heavy hu ih.1).weaken (by omega)),
-        .add (ih.2.weaken (by omega)) ((Tier.heavy hu ih.2).weaken (by omega))⟩
-
 end WeightedPrefix
 end
 
@@ -156,7 +138,7 @@ section
 namespace SaturatedDegree
 open Module
 open scoped BigOperators
-variable {X : Type} [Fintype X] (A : Submodule F (Sig X)) (g : Nat → Sig X)
+variable {X : Type} (A : Submodule F (Sig X)) (g : Nat → Sig X)
 
 def available (m : Nat) : Submodule F (Sig X) where
   carrier := {f | Wire A g m f}
@@ -174,140 +156,57 @@ def component {r : Nat} (Y : Fin r → Sig X) : (Fin r → F) →ₗ[F] Sig X wh
   map_add' a b := by simp [add_smul,Finset.sum_add_distrib]
   map_smul' a b := by simp [Finset.smul_sum,mul_smul]
 
-/-- Killing the suffix of a vector circuit leaves a nonzero scalar output
-combination in the first m gates whenever the suffix has fewer gates than outputs. -/
+-- There are more output masks than sets of suffix wires. If two masks
+-- give the same suffix, their difference is a nonzero mask on the prefix.
 theorem cheap_component {r k m : Nat} (Y : Fin r → Sig X)
     (out : ∀ j, Wire A g k (Y j)) (short : k-m<r) :
     ∃ b : Fin r→F, b≠0 ∧ Wire A g m (component Y b) := by
   classical
   let W := available A g m
-  let later (j : Fin (k-m)) := W.mkQ (g (m+j.val))
-  let S := Submodule.span F (Set.range later)
-  have inS (f : Sig X) (hf : Wire A g k f) : W.mkQ f∈S := by
-    apply hf (fun u=>W.mkQ u∈S)
-    · intro u hu
-      rw [Submodule.mkQ_apply,(Submodule.Quotient.mk_eq_zero W).mpr (wireBase A g hu m)]
-      exact S.zero_mem
+  let U := available A g k
+  let J := fun i : Fin (k-m) => g (m+i.val)
+  have represent (b : Fin r → F) : ∃ c : Fin (k-m) → F, component Y b - component J c ∈ W := by
+    have inU : component Y b ∈ U := by
+      change (∑ i, b i • Y i) ∈ U
+      exact U.sum_mem (fun i _ => U.smul_mem _ (out i))
+    refine (show Wire A g k _ from inU) (fun f => ∃ c, f - component J c ∈ W) ?_ ?_ ?_
+    · intro a ha
+      exact ⟨0, by simpa using (show a∈W from wireBase A g ha m)⟩
     · intro i hi
-      by_cases small : i<m
-      · rw [Submodule.mkQ_apply,(Submodule.Quotient.mk_eq_zero W).mpr (wireGate A g small)]
-        exact S.zero_mem
-      · exact Submodule.subset_span ⟨⟨i-m,by omega⟩,by simp [later,show m+(i-m)=i by omega]⟩
-    · intro u v hu hv; rw [map_add];exact S.add_mem hu hv
-  let φ := W.mkQ.comp (component Y)
-  have bound (b : Fin r→F) : φ b ∈ S := by
-    change W.mkQ (∑ j,b j • Y j)∈S
-    rw [map_sum]; apply S.sum_mem; intro j _
-    rw [map_smul];exact S.smul_mem _ (inS _ (out j))
-  let T := φ.codRestrict S bound
-  have rank := T.finrank_range_add_finrank_ker
-  have cap := finrank_range_le_card (R:=F) later
-  change finrank F S≤Fintype.card (Fin (k-m)) at cap
-  simp only [Fintype.card_fin] at cap
-  have bound' := Submodule.finrank_le (LinearMap.range T)
-  simp only [finrank_fin_fun] at rank
-  have positive : 0 < finrank F (LinearMap.ker T) := by omega
-  by_contra! no
-  have eq : LinearMap.ker T=⊥ := by
-    apply le_antisymm _ bot_le
-    intro b hb
-    have e : W.mkQ (component Y b)=0 := congrArg Subtype.val (LinearMap.mem_ker.mp hb)
-    have inside := (Submodule.Quotient.mk_eq_zero W).mp e
-    by_contra ne
-    exact no b (by simpa using ne) inside
-  rw [eq] at positive
-  simp at positive
+      by_cases e : i<m
+      · exact ⟨0, by simpa using (show g i∈W from wireGate A g e)⟩
+      · let j : Fin (k-m) := ⟨i-m,by omega⟩
+        have h : J j=g i := by simp [J,j,show m+(i-m)=i by omega]
+        refine ⟨fun x => if x=j then 1 else 0,?_⟩
+        simp [component,h]
+    · rintro u v ⟨a,ha⟩ ⟨b,hb⟩
+      exact ⟨a+b,by rw [map_add,add_sub_add_comm]; exact W.add_mem ha hb⟩
+  choose c hc using represent
+  have lt : Fintype.card (Fin (k-m) → F) < Fintype.card (Fin r → F) := by
+    simp only [Fintype.card_fun,Fintype.card_fin,F,ZMod.card]
+    exact Nat.pow_lt_pow_right (by decide) short
+  obtain ⟨x,y,h,e⟩ := Fintype.exists_ne_map_eq_of_card_lt c lt
+  refine ⟨x-y, sub_ne_zero.mpr h, ?_⟩
+  have a := W.sub_mem (hc x) (hc y)
+  rw [e,sub_sub_sub_cancel_right] at a
+  rw [map_sub]
+  exact a
 end SaturatedDegree
 end
 
 -- Reduction
 section
-set_option Elab.async false
-set_option linter.all false
-set_option maxHeartbeats 2000000
 open SaturatedDegree Module Submodule
 
 namespace WeightedPrefix
-variable {X : Type} [Fintype X] [Nonempty X] {L V B W : Submodule F (Sig X)} {d : ℕ} {x y z : Sig X}
+variable {X : Type} {d : ℕ} {x : Sig X}
 
-def enlarge (M : Submodule F (Sig X)) (u : Sig X) := M ⊔ span F {u}
-
-theorem enlarge_contains (u : Sig X) : u∈enlarge L u :=
-  (le_sup_right : span F {u} ≤ L ⊔ span F {u}) (subset_span (Set.mem_singleton u))
-
-theorem enlarge_le (h : L≤B) (hx : x∈B) : enlarge L x ≤ B :=
-  sup_le h ((span_singleton_le_iff_mem _ _).mpr hx)
-
-theorem enlarge_price (M : Submodule F (Sig X)) (u : Sig X) :
-    finrank F (enlarge M u) ≤ finrank F M+1 := by
-  by_cases h : u=0
-  · subst u
-    exact (Submodule.finrank_mono (enlarge_le le_rfl M.zero_mem)).trans (by omega)
-  · have e := finrank_sup_add_finrank_inf_eq M (span F {u})
-    rw [finrank_span_singleton h] at e
-    unfold enlarge
-    omega
-
-/-- If some light form reaches the top gate, remove one of them before
-adjoining both operands. Otherwise just one operand needs weight one. -/
-theorem eliminate (hLV : L≤V) (hWV : W≤V)
-    (top : ∀ f ∈ V, f∈W ∨ ∃ u ∈ W, f=z+u)
-    (hx : x∈W) (hy : y∈W) (hz : z=x*y)
-    {f : Sig X} (h : Tier L V d f) :
-    ∃ B : Submodule F (Sig X), B≤W ∧ finrank F B ≤ finrank F L+1 ∧ Tier B W (d+1) f := by
-  classical
-  by_cases old : L≤W
-  · let B := enlarge L x
-    have xB : x∈B := enlarge_contains _
-    have hw : Tier B W 3 z := by
-      rw [hz]
-      exact Tier.light xB (heavy hy)
-    refine ⟨B,enlarge_le old hx,enlarge_price _ _,?_⟩
-    exact (transport 2 (by decide) hw (fun a ha=>.inl ((show L ≤ B from le_sup_left) ha)) top h).1
-  · obtain ⟨p,hp,miss⟩ : ∃ p∈L, p∉W := by
-      by_contra! no
-      exact old (fun _ a=>no _ a)
-    obtain ⟨u,hu,hpu⟩ := (top p (hLV hp)).resolve_left miss
-    let C := L ⊓ W
-    have loss : finrank F C < finrank F L := by
-      apply finrank_lt_finrank_of_lt
-      exact (inf_le_left : C ≤ L).lt_of_not_ge (fun bad=>miss (bad hp).2)
-    let B := enlarge (enlarge C x) y
-    have Cx : C ≤ enlarge C x := le_sup_left
-    have xy : enlarge C x ≤ B := le_sup_left
-    have Cb := Cx.trans xy
-    have xB : x∈B := xy (enlarge_contains _)
-    have yB : y∈B := enlarge_contains _
-    have bw : B≤W := enlarge_le (enlarge_le inf_le_right hx) hy
-    have hw : Tier B W 2 p := by
-      rw [hpu,hz]
-      exact .add (.light xB (light yB)) (heavy hu)
-    have rank : finrank F B ≤ finrank F L+1 := by
-      have first := enlarge_price C x
-      have second : finrank F B ≤ _ := enlarge_price (enlarge C x) y
-      omega
-    have others (v) (hv : v∈V) : v∈W ∨ ∃ a∈W, v=p+a := by
-      rcases top v hv with a|⟨a,ha,rfl⟩
-      · exact .inl a
-      · refine .inr ⟨u+a,W.add_mem hu ha,?_⟩
-        rw [hpu,add_assoc,← add_assoc u,twice,zero_add]
-    refine ⟨B,bw,rank,?_⟩
-    have lights (v) (hv : v∈L) : v∈B ∨ (1≤1 ∧ ∃ a∈B,v=p+a) := by
-      rcases others v (hLV hv) with e|⟨a,ha,rfl⟩
-      · exact .inl (Cb ⟨hv,e⟩)
-      · have ha' := L.add_mem hp hv
-        rw [←add_assoc,twice,zero_add] at ha'
-        exact .inr ⟨le_rfl,a,Cb ⟨ha',ha⟩,rfl⟩
-    exact (transport 1 (by decide) hw lights others h).1
-
-variable (A : Submodule F (Sig X)) (g : ℕ → Sig X)
-
-theorem progress (m : ℕ)
+-- Eliminate the final product, then repeat on the shorter prefix.
+-- A single extra unit of degree suffices for each substitution.
+theorem progress (A : Submodule F (Sig X)) (g : ℕ → Sig X) (m : ℕ)
     (gates : ∀ i<m, ∃ a b, Wire A g i a ∧ Wire A g i b ∧ g i=a*b)
-    (inside : L≤available A g m)
-    (h : Tier L (available A g m) d x) :
-    ∃ B : Submodule F (Sig X), B≤A ∧ finrank F B ≤ finrank F L+m ∧ Tier B A (d+m) x := by
-  induction m generalizing L d with
+    (h : Tier (available A g m) d x) : Tier A (d+m) x := by
+  induction m generalizing d with
   | zero =>
     have base : available A g 0=A := by
       apply le_antisymm
@@ -315,37 +214,26 @@ theorem progress (m : ℕ)
         exact (show Wire A g 0 f from hf) (fun z=>z∈A)
           (fun _ ha=>ha) (fun _ e=>by omega) (fun _ _ ha hb=>A.add_mem ha hb)
       · exact fun _ ha=>wireBase A g ha 0
-    rw [base] at inside h
-    exact ⟨L,inside,le_rfl,h⟩
+    rw [base] at h
+    exact h
   | succ m ih =>
+    let W := available A g m
     obtain ⟨a,b,ha,hb,hg⟩ := gates m (by omega)
-    have sub : available A g m ≤ available A g (m+1) := by
-      intro f hf
-      exact fun P bas gate add=>(show Wire A g m f from hf) P bas (fun i hi=>gate i (by omega)) add
-    obtain ⟨B,hb,price,hf⟩ := eliminate inside sub (fun _ he=>splitWire A g he) ha hb hg h
-    obtain ⟨C,hc,pc,e⟩ := ih (fun i hi=>gates i (by omega)) hb hf
-    exact ⟨C,hc,by omega,e.weaken (by omega)⟩
+    have hz : Tier W 2 (g m) := by
+      rw [hg]
+      exact Tier.light ha (light hb)
+    have step := (transport hz (fun _ he => splitWire A g he) h).1
+    exact (ih (fun i hi=>gates i (by omega)) step).weaken (by omega)
 
-/-- A scalar readout of a prefix of length m has weighted degree at most
-m+1, giving weight one to at most m+1 affine forms and two to all others. -/
-theorem flag (m : ℕ)
+theorem flag (A : Submodule F (Sig X)) (g : ℕ → Sig X) (m : ℕ)
     (gates : ∀ i<m, ∃ a b, Wire A g i a ∧ Wire A g i b ∧ g i=a*b)
-    (h : Wire A g m x) :
-    ∃ B : Submodule F (Sig X), B≤A ∧ finrank F B ≤ m+1 ∧ Tier B A (m+1) x := by
-  let L := enlarge ⊥ x
-  have xl : x∈L := enlarge_contains _
-  have cap : finrank F L ≤ 1 := by simpa [L] using enlarge_price ⊥ x
-  obtain ⟨B,hb,rank,degree⟩ := progress A g m gates
-    (enlarge_le (L:=⊥) bot_le h) (light xl)
-  exact ⟨B,hb,by change finrank F B ≤ finrank F L+m at rank; omega,degree.weaken (by omega)⟩
+    (h : Wire A g m x) : Tier A (m+1) x := by
+  exact (progress A g m gates (light h)).weaken (by omega)
 end WeightedPrefix
 end
 
 -- Lanes
 section
-set_option Elab.async false
-set_option linter.all false
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
 namespace Bound24
 
@@ -398,7 +286,6 @@ def rounds (rcs : List Lane) (a : State) : State := rcs.foldl (fun s rc => round
 
 /-- Full 24-round `Keccak-f[1600] = Keccak-p[1600, 24]`. -/
 def keccakF (a : State) : State := rounds RC a
-
 
 def bit (s : State) (j : Fin 1600) : Bool :=
   (s[j.val / 64]'(Nat.div_lt_of_lt_mul j.isLt)).getLsbD (j.val % 64)
@@ -517,10 +404,6 @@ end
 
 -- Front
 section
-set_option Elab.async false
-set_option linter.all false
-set_option exponentiation.threshold 16384
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
 namespace SinglePlane
 def make (i : Nat) : Nat → Nat
@@ -618,7 +501,6 @@ theorem kills (u : Cube n) (d : ℕ) (large : d<u.card) {f : Value n} (hf : f∈
 end BooleanDegree
 open BooleanDegree Module LinearMap Finset
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 def number {n : ℕ} (x : Cube n) : ℕ := ∑ i ∈ x, 2^i.val
 theorem indexBit {n : ℕ} (x : Cube n) (i : Fin n) : (number x).testBit i.val = true ↔ i∈x := by
   let keys := x.map Fin.valEmbedding
@@ -703,70 +585,77 @@ variable {t : Nat}
 def pos (x : X t) := number x.val % 8192
 theorem posLt (x : X t) : pos x < 8192 := Nat.mod_lt _ (by decide)
 abbrev Table := Vector Nat 25
-def loc (z : Fin 64) (x : X t) := 8192*z.val+pos x
+def loc (z : Fin 64) (x : X t) := 64*pos x+z.val
+def spread (x : Nat) : Nat → Nat
+  | 0 => x
+  | k+1 => let y := spread x k; Nat.lor y (Nat.shiftLeft y (64*2^k))
 
-def stripe : Nat := (1 <<< 8192)-1
-theorem stripe_lt : stripe < 2^8192 := by
-  rw [stripe,Nat.one_shiftLeft]
-  exact Nat.sub_lt (Nat.two_pow_pos _) (by decide)
-def broad (a z : Nat) := if a.testBit z then stripe else 0
-def broadcast (w : Nat) := Balanced.subtree (broad w) 8192 0 6
-theorem broadcast_read (a : Nat) (_ : a<2^64) (z : Fin 64) (x : X t) :
+theorem spread_eq (x k : Nat) : spread x k=fields (fun _ => x) 64 (2^k) := by
+  induction k with
+  | zero => simp [spread,fields]
+  | succ k ih =>
+    change spread x k ||| (spread x k <<< (64*2^k)) = _
+    rw [ih,show 2^(k+1)=2^k+2^k by rw [Nat.pow_succ]; omega]
+    exact (Balanced.appendR (fun _ => x) 64 0 _ _).symm
+def broadcast (w : Nat) := spread w 13
+theorem broadcast_read (a : Nat) (h : a<2^64) (z : Fin 64) (x : X t) :
     (broadcast a).testBit (loc z x) = a.testBit z.val := by
-  have b (i : Nat) : broad a i<2^8192 := by
-    unfold broad; split
-    · exact stripe_lt
-    · exact Nat.two_pow_pos _
-  simp only [broadcast,loc,Balanced.subtree_ok,Balanced.rangeF,Nat.zero_add]
-  rw [fieldsBit _ _ b (2^6) z.val (pos x) (by exact z.isLt) (posLt x)]
-  unfold broad
-  cases h : a.testBit z.val with
-  | false => simp
-  | true => rw [if_pos rfl,stripe,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one,decide_eq_true (posLt x)]
+  rw [broadcast,spread_eq]; exact fieldsBit _ 64 (fun _ => h) _ _ _ (posLt x) z.isLt
+def mask (n : Nat) := broadcast ((1 <<< n)-1)
+theorem mask_bit {n : Nat} (h : n≤64) (z : Fin 64) (x : X t) :
+    (mask n).testBit (loc z x) = decide (z.val<n) := by
+  rw [mask,Nat.one_shiftLeft,broadcast_read _ _ z x,Nat.testBit_two_pow_sub_one]
+  exact (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0<1)).trans_le (Nat.pow_le_pow_right (by decide) h)
 
 def rol (a r : Nat) :=
-  let d := 8192*(r%64)
-  let c := 524288-d
-  ((a &&& ((1 <<< c)-1)) <<< d) ||| ((a >>> c) &&& ((1 <<< d)-1))
-
-theorem rol_all (a r j : Nat) :
-    (rol a r).testBit j = (decide (j<524288) &&
-      a.testBit (if j<8192*(r%64) then j+(524288-8192*(r%64)) else j-8192*(r%64))) := by
-  simp only [rol,Nat.testBit_or,Nat.testBit_shiftLeft,Nat.testBit_shiftRight,
-    Nat.testBit_and,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one]
-  by_cases sm : j<8192*(r%64)
-  · simp [sm,Nat.not_le.mpr sm,show j<524288 by omega,Nat.add_comm]
-  · have e : (j-8192*(r%64)<524288-8192*(r%64)) ↔ j<524288 := by omega
-    simp [sm,Nat.le_of_not_lt sm,e,Bool.and_comm]
+  let b := Nat.mod r 64
+  let c := Nat.sub 64 b
+  Nat.lor (Nat.shiftLeft (Nat.land a (mask c)) b)
+     (Nat.land (Nat.shiftRight a c) (mask b))
 
 theorem rotBit (a r : Nat) (z : Fin 64) (x : X t) :
     (rol a r).testBit (loc z x)=a.testBit (loc (reindex r z) x) := by
-  have := posLt x
-  rw [rol_all,decide_eq_true (show loc z x<524288 by unfold loc;omega),Bool.true_and]
-  congr 1
-  by_cases h : z.val < r%64
-  · rw [if_pos (show loc z x < 8192*(r%64) by unfold loc;omega)]
-    simp only [loc,reindex,if_pos h];omega
-  · rw [if_neg (show ¬loc z x < 8192*(r%64) by unfold loc;omega)]
-    simp only [loc,reindex,if_neg h];omega
+  have hr : r%64<64 := Nat.mod_lt r (by decide)
+  have hz := z.isLt
+  change (((a &&& mask (64-r%64)) <<< (r%64)) |||
+    ((a >>> (64-r%64)) &&& mask (r%64))).testBit (loc z x)=_
+  rw [Nat.testBit_or,Nat.testBit_shiftLeft,Nat.testBit_and,Nat.testBit_and,
+    Nat.testBit_shiftRight,mask_bit (by omega) z x]
+  by_cases h : z.val<r%64
+  · have unknown : (decide (r%64≤loc z x) &&
+        (a.testBit (loc z x-r%64) && (mask (64-r%64)).testBit (loc z x-r%64)))=false := by
+      by_cases g : r%64≤loc z x
+      · let u : Fin 64 := ⟨64-r%64+z.val,by omega⟩
+        have e : loc z x-r%64=64*(pos x-1)+u.val := by
+          dsimp [loc,u] at *; omega
+        have le : pos x-1<2^13 := by have := posLt x;omega
+        have bound : 2^(64-r%64)-1 < 2^64 :=
+          (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0<1)).trans_le
+            (Nat.pow_le_pow_right (by decide) (by omega))
+        rw [e,mask,broadcast,Nat.one_shiftLeft,spread_eq,fieldsBit _ _ (fun _ => bound) _ _ _ le u.isLt,
+          Nat.testBit_two_pow_sub_one,decide_eq_false (by dsimp [u];omega : ¬u.val<64-r%64)]
+        simp
+      · simp [g]
+    rw [unknown,Bool.false_or,decide_eq_true h,Bool.and_true]
+    congr 1; simp only [loc,reindex,if_pos h]; omega
+  · let u : Fin 64 := ⟨z.val-r%64,by omega⟩
+    have eq : loc z x-r%64=loc u x := by dsimp [loc,u];omega
+    rw [eq,mask_bit (by omega) u x,decide_eq_true (by dsimp [u];omega : u.val<64-r%64),
+      decide_eq_true (by dsimp [loc];omega : r%64≤loc z x),decide_eq_false h]
+    simp [loc,reindex,h,u]
 def ev (a : Nat) (z : Fin 64) (x : X t) := scalar (a.testBit (loc z x))
 theorem vx (a b : Nat) (z : Fin 64) (x : X t) : ev (a ^^^ b) z x=ev a z x+ev b z x := by simp only [ev,Nat.testBit_xor,sxor]
 theorem va (a b : Nat) (z : Fin 64) (x : X t) : ev (a &&& b) z x=ev a z x*ev b z x := by simp only [ev,Nat.testBit_and,sand]
 theorem vr (a r : Nat) (z : Fin 64) (x : X t) : ev (rol a r) z x=ev a (reindex r z) x := congrArg scalar (rotBit a r z x)
+def dup (v w : Nat) := Nat.lor v (Nat.shiftLeft v w)
+def low : Nat := (Nat.lor (Nat.shiftLeft (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft 1 12) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (Nat.shiftLeft (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft 1 11) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (Nat.shiftLeft (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft 1 10) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (Nat.shiftLeft (dup (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft 1 9) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (Nat.shiftLeft (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft 1 8) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (dup (Nat.shiftLeft (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft 1 7) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (dup (dup (Nat.shiftLeft (dup (dup (dup (dup (dup (dup (Nat.shiftLeft 1 6) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft (dup (dup (dup (dup (dup (Nat.shiftLeft 1 5) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft (dup (dup (dup (dup (Nat.shiftLeft 1 4) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft (dup (dup (dup (Nat.shiftLeft 1 3) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft (dup (dup (Nat.shiftLeft 1 2) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft (dup (Nat.shiftLeft 1 1) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) (Nat.lor (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (dup (Nat.shiftLeft (Nat.shiftLeft 1 0) 64) 128) 256) 512) 1024) 2048) 4096) 8192) 16384) 32768) 65536) 131072) 262144) 0)))))))))))))
+set_option maxHeartbeats 0 in
+theorem ramp : low = Balanced.packF (fun n => n%8192) 64 [13] := by decide +kernel
 
-def digits (z : Nat) := if z<13 then SinglePlane.make z 13 else 0
-def low : Nat := Balanced.subtree digits 8192 0 6
 theorem low_bit (x : X t) (z : Fin 64) : low.testBit (loc z x) = (pos x).testBit z.val := by
-  have b (i : Nat) : digits i<2^8192 := by
-    by_cases h : i < 13
-    · exact (show ∀ j : Fin 13, digits j.val < 2^8192 by decide +kernel) ⟨i,h⟩
-    · rw [digits,if_neg h];exact Nat.two_pow_pos _
-  simp only [low,loc,Balanced.subtree_ok,Balanced.rangeF,Nat.zero_add]
-  rw [fieldsBit _ _ b (2^6) z.val (pos x) (by exact z.isLt) (posLt x),digits]
-  split
-  · exact SinglePlane.bit (by assumption) (posLt x)
-  · rw [Nat.testBit_lt_two_pow ((posLt x).trans_le (Nat.pow_le_pow_right (by decide : 0<2) (show 13 ≤ z.val by omega)))]
-    simp
+  have B (j : Nat) : j%8192<2^64 := (Nat.mod_lt j (by decide : 0<8192)).trans_le (by decide)
+  rw [ramp,Balanced.pack_ok _ _ _ 8192 rfl,loc,fieldsBit _ _ B _ _ _ (posLt x) z.isLt,
+      Nat.mod_eq_of_lt (posLt x)]
 def first (t : Nat) := low ||| broadcast ((t%8192) <<< 13)
 def initial (t : Nat) : Table := Vector.ofFn fun j : Fin 25 =>
     if j.val=0 then first t else if j.val=1 then broadcast 2 else 0
@@ -806,9 +695,6 @@ end
 
 -- Rounds
 section
-set_option Elab.async false
-set_option linter.all false
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
 open Bound24
 namespace WireGrid
@@ -1074,10 +960,7 @@ end
 
 -- Shape
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
-set_option linter.all false
 set_option exponentiation.threshold 16384
 open Bound24
 namespace WireGrid
@@ -1087,14 +970,14 @@ def final (t : Nat) := RC.foldl (fun g rc => step rc g) (initial t)
 theorem fast_eq (t : Nat) : fast t = final t := by simp only [fast,slim_eq,final]
 
 def project (w z : Nat) : Nat :=
-  fields (fun i => if w.testBit (8192*z+i) then 1 else 0) 1 8192
+  fields (fun i => if w.testBit (64*i+z) then 1 else 0) 1 8192
 theorem project_read (w z j : Nat) (h : j<8192) :
-    (project w z).testBit j=w.testBit (8192*z+j) := by
-  have b (i : Nat) : (if w.testBit (8192*z+i) then 1 else 0)<2^1 := by split <;> decide
+    (project w z).testBit j=w.testBit (64*j+z) := by
+  have b (i : Nat) : (if w.testBit (64*i+z) then 1 else 0)<2^1 := by split <;> decide
   have e := fieldsBit _ _ b _ _ 0 h (by decide)
   simp only [Nat.one_mul,Nat.add_zero] at e
   rw [project,e]
-  cases a : w.testBit (8192*z+j) <;> simp [a]
+  cases a : w.testBit (64*j+z) <;> simp [a]
 def smallMask : Nat := (1 <<< 8192) - 1
 def lowStep (w i : Nat) := w ^^^ ((w <<< (1 <<< i)) &&& SinglePlane.make i 13)
 def lowMobius (w : Nat) := (List.range 13).foldl lowStep w
@@ -1314,7 +1197,7 @@ theorem outputRaw_exact (i : Fin 1600) (x : Cube26) :
     unfold readTile WireGrid.outputWord
     rw [WireGrid.project_read _ _ _ pos]
     change scalar ((((WireGrid.fast t).toArray[i.val/64]?).getD 0).testBit
-      (8192*(i.val%64) + lowPart x)) =
+      (64 * lowPart x + i.val%64)) =
       scalar ((WireGrid.fast t)[(laneOf i).val].testBit (WireGrid.loc (bitOf i) u))
     rw [getElem?_pos (WireGrid.fast t).toArray (i.val/64) lane, Option.getD_some]
     rfl
@@ -1359,15 +1242,12 @@ theorem readsMixed (words cache loc : Nat → Nat) (x : Cube26)
     scalar ((WireGrid.lowMobius (words (highPart y))).testBit (lowPart y))
   rw [cacheExact _ high, low, retainedBit _ _ fit, exactLoc]
 
-
 end MomentComposition
-
 
 namespace PackedHigh
 open FullCube MomentComposition
 
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 
 def pack (source : Nat → Nat) : Nat := Balanced.packF source 16 [13]
 
@@ -1439,16 +1319,12 @@ theorem readProjection (is : List (Fin 13)) (source : Nat → Nat)
       · have no : t.val.testBit i.val = false := Bool.eq_false_iff.mpr yes
         simp [highStep,no,ih t]
 
-
 end PackedHigh
 end
 
 -- Slabs
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 namespace Slabs
 open WireGrid FullCube MomentComposition
 
@@ -1520,44 +1396,24 @@ end
 
 -- Crunch
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
-set_option linter.all false
 set_option exponentiation.threshold 16384
 namespace ParallelStream
 open FullCube WireGrid MomentComposition
 
-
-theorem repeat_eq (v w n : Nat) : Slabs.blow v w n = fields (fun _ => v) w (2^n) := by
-  induction n with
-  | zero => simp [Slabs.blow,fields]
-  | succ k ih =>
-    rw [Slabs.blow,ih,Nat.shiftLeft_eq w,show 2^(k+1)=2^k+2^k by rw [Nat.pow_succ];omega]
-    exact (Balanced.appendR (fun _ => v) w 0 _ _).symm
-
-theorem repeatBit (v w n t j : Nat) (hv : v < 2^w) (ht : t < 2^n) (hj : j < w) :
-    (Slabs.blow v w n).testBit (w*t+j) = v.testBit j := by
-  rw [repeat_eq,fieldsBit _ _ (fun _ => hv) _ _ _ ht hj]
-
-def tiles (i : Nat) := Slabs.blow (SinglePlane.make i 13) 8192 6
-theorem validPlane (i : Fin 13) : SinglePlane.make i.val 13 < 2^8192 := by
-  exact (by decide +kernel : ∀ j : Fin 13, SinglePlane.make j.val 13 < 2^8192) i
-theorem readTiles (i : Fin 13) (z : Fin 64) (x : Nat) (hx : x<8192) :
-    (tiles i.val).testBit (8192*z.val+x) = x.testBit i.val := by
-  rw [tiles,repeatBit _ _ _ _ _ (validPlane i) (show z.val < 2^6 from z.isLt) hx]
-  exact SinglePlane.bit i.isLt hx
-
-def adjust (w i : Nat) := w ^^^ ((w <<< (1 <<< i)) &&& tiles i)
 def transform (w : Nat) := (List.finRange 13).foldl
-  (fun v i => adjust v i.val) w
+  (fun v i => Slabs.quickStep 64 13 i.val v) w
+
+theorem maskEq (i : Fin 13) : Slabs.lanes 64 13 i.val=Slabs.quickMask 64 13 i.val := by
+  fin_cases i <;> decide +kernel
+
 theorem projected (w : Nat) (z : Fin 64) (n : Nat) (hn : n<8192) :
-    (transform w).testBit (8192*z.val+n) =
+    (transform w).testBit (64*n+z.val) =
     (lowMobius (project w z.val)).testBit n := by
   have g (l : List (Fin 13)) (w u : Nat)
-      (e : ∀ x<8192, w.testBit (8192*z.val+x)=u.testBit x)
+      (e : ∀ x<8192, w.testBit (64*x+z.val)=u.testBit x)
       (m : Nat) (b : m<8192) :
-      (l.foldl (fun v i => adjust v i.val) w).testBit (8192*z.val+m) =
+      (l.foldl (fun v i => Slabs.quickStep 64 13 i.val v) w).testBit (64*m+z.val) =
       (l.foldl (fun v i => lowStep v i.val) u).testBit m := by
     induction l generalizing w u with
     | nil => exact e _ b
@@ -1565,177 +1421,87 @@ theorem projected (w : Nat) (z : Fin 64) (n : Nat) (hn : n<8192) :
       rw [List.foldl_cons,List.foldl_cons]
       apply ih
       intro x hx
-      simp only [adjust,lowStep,Nat.testBit_xor,Nat.testBit_and,readTiles i z x hx,
-        SinglePlane.bit i.isLt hx,Nat.testBit_shiftLeft,Nat.one_shiftLeft,e x hx]
+      rw [Slabs.same (maskEq i),Slabs.readStep _ _ _ _ hx z.isLt,lowStep,Nat.testBit_xor,
+        Nat.testBit_and,SinglePlane.bit i.isLt hx,Nat.testBit_shiftLeft,Nat.one_shiftLeft,e x hx]
       by_cases h : x.testBit i.val=true
       · have le : 2^i.val≤x := by
           by_contra! ht; rw [Nat.testBit_lt_two_pow ht] at h; contradiction
-        rw [show 8192*z.val+x-2^i.val=8192*z.val+(x-2^i.val) by omega,
-          e _ ((Nat.sub_le ..).trans_lt hx)]
-        simp [le,show 2^i.val≤8192*z.val+x by omega]
-      · simp [Bool.eq_false_iff.mpr h]
+        simp [h,le,e _ ((Nat.sub_le ..).trans_lt hx)]
+      · simp [h,Bool.eq_false_iff.mpr h]
   exact g (List.finRange 13) w _ (fun _ b => (project_read _ _ _ b).symm) _ hn
 
 theorem routeSafe (j : Fin 16) : routeIndex lowRoutes j.val≤8176+j.val := by
   exact (by decide +kernel : ∀ a : Fin 16, routeIndex lowRoutes a.val≤8176+a.val) j
 
 end ParallelStream
-end
 
--- WeaveCore
-section
-set_option Elab.async false
-set_option maxHeartbeats 2000000
-set_option maxRecDepth 8192
-set_option linter.all false
-set_option exponentiation.threshold 16384
-namespace Scatter
-open WireGrid FullCube ParallelStream MomentComposition
-def tags : List Nat := [2047,3839,4095,6143,7167,7679,7935,8063,8127,8159,8175,8183,8187,8189,8190,8191]
-def loc (b : Nat) := tags[b]?.getD 0
-theorem key : ∀ b : Fin 16, routeIndex lowRoutes b.val = loc b.val := by decide +kernel
-def start : Nat := (Slabs.blow (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.shiftLeft 1 2047) (Nat.shiftLeft 1 3839)) (Nat.lor (Nat.shiftLeft 1 4095) (Nat.shiftLeft 1 6143))) (Nat.lor (Nat.lor (Nat.shiftLeft 1 7167) (Nat.shiftLeft 1 7679)) (Nat.lor (Nat.shiftLeft 1 7935) (Nat.shiftLeft 1 8063)))) (Nat.lor (Nat.lor (Nat.lor (Nat.shiftLeft 1 8127) (Nat.shiftLeft 1 8159)) (Nat.lor (Nat.shiftLeft 1 8175) (Nat.shiftLeft 1 8183))) (Nat.lor (Nat.lor (Nat.shiftLeft 1 8187) (Nat.shiftLeft 1 8189)) (Nat.lor (Nat.shiftLeft 1 8190) (Nat.shiftLeft 1 8191))))) 8192 6)
-def slide (w n : Nat) :=
-  (w &&& ((1 <<< (8192*n+2047))-1)) ||| (w >>> (8173*n))
-def fold (w : Nat) :=
-  [32,16,8,4,2,1].foldl slide (w &&& start)
-def selected (w : Nat) :=
-  let unit := (Slabs.blow 1 19 6)
-  let w := (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.land (Nat.shiftRight w 2047) unit) (Nat.land (Nat.shiftRight w 3838) (Nat.shiftLeft unit 1))) (Nat.lor (Nat.land (Nat.shiftRight w 4093) (Nat.shiftLeft unit 2)) (Nat.land (Nat.shiftRight w 6140) (Nat.shiftLeft unit 3)))) (Nat.lor (Nat.lor (Nat.land (Nat.shiftRight w 7163) (Nat.shiftLeft unit 4)) (Nat.land (Nat.shiftRight w 7674) (Nat.shiftLeft unit 5))) (Nat.lor (Nat.land (Nat.shiftRight w 7929) (Nat.shiftLeft unit 6)) (Nat.land (Nat.shiftRight w 8056) (Nat.shiftLeft unit 7))))) (Nat.lor (Nat.lor (Nat.lor (Nat.land (Nat.shiftRight w 8119) (Nat.shiftLeft unit 8)) (Nat.land (Nat.shiftRight w 8150) (Nat.shiftLeft unit 9))) (Nat.lor (Nat.land (Nat.shiftRight w 8165) (Nat.shiftLeft unit 10)) (Nat.land (Nat.shiftRight w 8172) (Nat.shiftLeft unit 11)))) (Nat.lor (Nat.lor (Nat.land (Nat.shiftRight w 8175) (Nat.shiftLeft unit 12)) (Nat.land (Nat.shiftRight w 8176) (Nat.shiftLeft unit 13))) (Nat.lor (Nat.land (Nat.shiftRight w 8176) (Nat.shiftLeft unit 14)) (Nat.land (Nat.shiftRight w 8176) (Nat.shiftLeft unit 15))))))
+namespace Ripple
+open ParallelStream WireGrid MomentComposition
+def maskIn (w : Nat) :=
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 64) 1) 128 12)) 64)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 128) 1) 256 11)) 128)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 256) 1) 512 10)) 256)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 512) 1) 1024 9)) 512)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 1024) 1) 2048 8)) 1024)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 2048) 1) 4096 7)) 2048)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 4096) 1) 8192 6)) 4096)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 8192) 1) 16384 5)) 8192)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 16384) 1) 32768 4)) 16384)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 32768) 1) 65536 3)) 32768)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 65536) 1) 131072 2)) 65536)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 131072) 1) 262144 1)) 131072)
+  let w := Nat.xor w (Nat.shiftLeft (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 262144) 1) 524288 0)) 262144)
   w
-def f0 (w : Nat) :=
-  (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 16) 1) 38 5)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 16) 1) 38 5) 19)) 3))
-def f1 (w : Nat) :=
-  (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 32) 1) 76 4)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 32) 1) 76 4) 38)) 6))
-def f2 (w : Nat) :=
-  (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 64) 1) 152 3)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 64) 1) 152 3) 76)) 12))
-def f3 (w : Nat) :=
-  (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 128) 1) 304 2)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 128) 1) 304 2) 152)) 24))
-def f4 (w : Nat) :=
-  (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 256) 1) 608 1)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 256) 1) 608 1) 304)) 48))
-def f5 (w : Nat) :=
-  (Nat.lor (Nat.land w (Nat.sub (Nat.shiftLeft 1 512) 1)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Nat.sub (Nat.shiftLeft 1 512) 1) 608)) 96))
-def compact (w : Nat) := f5 (f4 (f3 (f2 (f1 (f0 w)))))
-def gather (w : Nat) :=
-  let w := (Nat.land w (Slabs.blow (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.shiftLeft 1 2047) (Nat.shiftLeft 1 3839)) (Nat.lor (Nat.shiftLeft 1 4095) (Nat.shiftLeft 1 6143))) (Nat.lor (Nat.lor (Nat.shiftLeft 1 7167) (Nat.shiftLeft 1 7679)) (Nat.lor (Nat.shiftLeft 1 7935) (Nat.shiftLeft 1 8063)))) (Nat.lor (Nat.lor (Nat.lor (Nat.shiftLeft 1 8127) (Nat.shiftLeft 1 8159)) (Nat.lor (Nat.shiftLeft 1 8175) (Nat.shiftLeft 1 8183))) (Nat.lor (Nat.lor (Nat.shiftLeft 1 8187) (Nat.shiftLeft 1 8189)) (Nat.lor (Nat.shiftLeft 1 8190) (Nat.shiftLeft 1 8191))))) 8192 6))
-  let w := (Nat.lor (Nat.land w (Nat.sub (Nat.shiftLeft 1 264191) 1)) (Nat.shiftRight w 261536))
-  let w := (Nat.lor (Nat.land w (Nat.sub (Nat.shiftLeft 1 133119) 1)) (Nat.shiftRight w 130768))
-  let w := (Nat.lor (Nat.land w (Nat.sub (Nat.shiftLeft 1 67583) 1)) (Nat.shiftRight w 65384))
-  let w := (Nat.lor (Nat.land w (Nat.sub (Nat.shiftLeft 1 34815) 1)) (Nat.shiftRight w 32692))
-  let w := (Nat.lor (Nat.land w (Nat.sub (Nat.shiftLeft 1 18431) 1)) (Nat.shiftRight w 16346))
-  let w := (Nat.lor (Nat.land w (Nat.sub (Nat.shiftLeft 1 10239) 1)) (Nat.shiftRight w 8173))
-  let unit := (Slabs.blow 1 19 6)
-  let w := (Nat.lor (Nat.lor (Nat.lor (Nat.lor (Nat.land (Nat.shiftRight w 2047) unit) (Nat.land (Nat.shiftRight w 3838) (Nat.shiftLeft unit 1))) (Nat.lor (Nat.land (Nat.shiftRight w 4093) (Nat.shiftLeft unit 2)) (Nat.land (Nat.shiftRight w 6140) (Nat.shiftLeft unit 3)))) (Nat.lor (Nat.lor (Nat.land (Nat.shiftRight w 7163) (Nat.shiftLeft unit 4)) (Nat.land (Nat.shiftRight w 7674) (Nat.shiftLeft unit 5))) (Nat.lor (Nat.land (Nat.shiftRight w 7929) (Nat.shiftLeft unit 6)) (Nat.land (Nat.shiftRight w 8056) (Nat.shiftLeft unit 7))))) (Nat.lor (Nat.lor (Nat.lor (Nat.land (Nat.shiftRight w 8119) (Nat.shiftLeft unit 8)) (Nat.land (Nat.shiftRight w 8150) (Nat.shiftLeft unit 9))) (Nat.lor (Nat.land (Nat.shiftRight w 8165) (Nat.shiftLeft unit 10)) (Nat.land (Nat.shiftRight w 8172) (Nat.shiftLeft unit 11)))) (Nat.lor (Nat.lor (Nat.land (Nat.shiftRight w 8175) (Nat.shiftLeft unit 12)) (Nat.land (Nat.shiftRight w 8176) (Nat.shiftLeft unit 13))) (Nat.lor (Nat.land (Nat.shiftRight w 8176) (Nat.shiftLeft unit 14)) (Nat.land (Nat.shiftRight w 8176) (Nat.shiftLeft unit 15))))))
-  let w := (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 16) 1) 38 5)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 16) 1) 38 5) 19)) 3))
-  let w := (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 32) 1) 76 4)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 32) 1) 76 4) 38)) 6))
-  let w := (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 64) 1) 152 3)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 64) 1) 152 3) 76)) 12))
-  let w := (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 128) 1) 304 2)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 128) 1) 304 2) 152)) 24))
-  let w := (Nat.lor (Nat.land w (Slabs.blow (Nat.sub (Nat.shiftLeft 1 256) 1) 608 1)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 256) 1) 608 1) 304)) 48))
-  let w := (Nat.lor (Nat.land w (Nat.sub (Nat.shiftLeft 1 512) 1)) (Nat.shiftRight (Nat.land w (Nat.shiftLeft (Nat.sub (Nat.shiftLeft 1 512) 1) 608)) 96))
-  w
-theorem gather_eq (w : Nat) : gather w = compact (selected (fold w)) := by rfl
-def Gate (f : Nat → Nat) : Prop :=
-  f 0=0 ∧ ∀ x y, f (Nat.lor x y)=Nat.lor (f x) (f y)
-theorem gate_id : Gate (fun x => x) := ⟨rfl,fun _ _=>rfl⟩
-theorem gate_a {f : Nat → Nat} {n : Nat} (hf : Gate f) : Gate (fun w => Nat.land (f w) n) :=
-  ⟨by simp only [hf.1];exact Nat.zero_and _,by intro x y;simp only [hf.2];exact Nat.and_or_distrib_right ..⟩
-theorem gate_r {f : Nat → Nat} {n : Nat} (hf : Gate f) : Gate (fun w => Nat.shiftRight (f w) n) :=
-  ⟨by simp only [hf.1];exact Nat.zero_shiftRight _,by intro x y;simp only [hf.2];exact Nat.shiftRight_or_distrib⟩
-theorem gate_o {f g : Nat → Nat} (hf : Gate f) (hg : Gate g) : Gate (fun w => Nat.lor (f w) (g w)) :=
-  ⟨by simp only [hf.1,hg.1];rfl,by
-    intro x y
-    simp only [hf.2,hg.2]
-    change (f x ||| f y) ||| (g x ||| g y) = (f x ||| g x) ||| (f y ||| g y)
-    ac_rfl⟩
-theorem bind {f g : Nat → Nat} (hf : Gate f) (hg : Gate g) : Gate (fun x=>g (f x)) :=
-  ⟨by simp only [hf.1,hg.1],by intros;simp only [hf.2,hg.2]⟩
-theorem pair {n r m : Nat} : Gate (fun x => Nat.lor (Nat.land x n) (Nat.shiftRight (Nat.land x m) r)) :=
-  gate_o (gate_a gate_id) (gate_r (gate_a gate_id))
-theorem merge {n r : Nat} : Gate (fun x => Nat.lor (Nat.land x n) (Nat.shiftRight x r)) :=
-  gate_o (gate_a gate_id) (gate_r gate_id)
-theorem sel : Gate selected := by
-  unfold selected
-  exact gate_o (gate_o (gate_o (gate_o (gate_a (gate_r gate_id)) (gate_a (gate_r gate_id))) (gate_o (gate_a (gate_r gate_id)) (gate_a (gate_r gate_id)))) (gate_o (gate_o (gate_a (gate_r gate_id)) (gate_a (gate_r gate_id))) (gate_o (gate_a (gate_r gate_id)) (gate_a (gate_r gate_id))))) (gate_o (gate_o (gate_o (gate_a (gate_r gate_id)) (gate_a (gate_r gate_id))) (gate_o (gate_a (gate_r gate_id)) (gate_a (gate_r gate_id)))) (gate_o (gate_o (gate_a (gate_r gate_id)) (gate_a (gate_r gate_id))) (gate_o (gate_a (gate_r gate_id)) (gate_a (gate_r gate_id)))))
-theorem slide_g (n : Nat) : Gate (fun w => slide w n) := merge
-theorem fold_g : Gate fold := by
-  have h : Gate (fun w => w &&& start) := gate_a gate_id
-  have h' := bind (bind (bind (bind (bind (bind h (slide_g 32)) (slide_g 16)) (slide_g 8)) (slide_g 4)) (slide_g 2)) (slide_g 1)
-  exact h'
-theorem h0 : Gate f0 := by unfold f0;exact pair
-theorem h1 : Gate f1 := by unfold f1;exact pair
-theorem h2 : Gate f2 := by unfold f2;exact pair
-theorem h3 : Gate f3 := by unfold f3;exact pair
-theorem h4 : Gate f4 := by unfold f4;exact pair
-theorem h5 : Gate f5 := by unfold f5;exact pair
-theorem comp_g : Gate compact := by
-  have h := bind (bind (bind (bind (bind h0 h1) h2) h3) h4) h5
-  exact h
-theorem gate : Gate gather := by
-  have h := bind (bind fold_g sel) comp_g
-  exact h
-theorem gate_mask (w : Nat) : gather w=gather (w &&& start) := by
-  rw [gather_eq,gather_eq]
-  simp only [fold,Nat.and_assoc,Nat.and_self]
-end Scatter
-end
 
--- WeaveBasis
-section
-set_option Elab.async false
-set_option maxHeartbeats 2000000
-set_option maxRecDepth 8192
-set_option linter.all false
-namespace Scatter
-def addr (k : Nat) := 8192*(k/16)+loc (k%16)
-def one (k : Nat) := gather (1 <<< addr k) == 1 <<< k
-theorem test3 : (List.range 1024).all one := by decide +kernel
-def total (l : List Nat) := l.foldr (fun k t => (1 <<< addr k) ||| t) 0
-theorem all : total (List.range 1024) = start := by decide +kernel
-
-theorem basis (i : Nat) (hi : i<1024) : gather (1 <<< addr i) = 1 <<< i := by
-  exact eq_of_beq (List.all_eq_true.mp test3 i (List.mem_range.mpr hi))
-theorem unit (i w : Nat) : w &&& (1 <<< i) = if w.testBit i then 1 <<< i else 0 := by
-  apply Nat.eq_of_testBit_eq
-  intro j
-  rw [Nat.testBit_and,Nat.one_shiftLeft,Nat.testBit_two_pow]
-  split <;> by_cases p : i=j
-  all_goals first | subst j; simp_all [Nat.one_shiftLeft,Nat.testBit_two_pow] | simp_all [Nat.one_shiftLeft,Nat.testBit_two_pow]
-theorem terms (w i : Nat) (l : List Nat) (h : ∀ k∈l, k<1024) :
-    (gather (w &&& total l)).testBit i=(decide (i∈l) && w.testBit (addr i)) := by
-  induction l with
-  | nil =>
-    have a : gather 0=0 := gate.1
-    simp [total,a]
-  | cons k l ih =>
-    have g (x y : Nat) : gather (x ||| y)=gather x ||| gather y := gate.2 x y
-    have p := h k (by simp)
-    rw [show total (k::l)=(1 <<< addr k) ||| total l from rfl,Nat.and_or_distrib_left,g,
-      Nat.testBit_or,ih (fun j hj=>h _ (List.mem_cons_of_mem _ hj)),unit]
-    have e : gather 0=0 := gate.1
-    split
-    · rw [basis k p,Nat.one_shiftLeft,Nat.testBit_two_pow]
-      by_cases hk : i=k
-      · subst k; simp_all
-      · simp [hk,Ne.symm hk]
-    · by_cases hk : i=k
-      · subst k; simp_all
-      · simp [e,hk]
-theorem linear (w i : Nat) : (gather w).testBit i = (decide (i<1024) && w.testBit (addr i)) := by
-  rw [gate_mask,← all,terms _ _ _ (by simp)]
-  simp
-end Scatter
+def leftMask (i : Nat) :=
+  let n := 64 <<< i
+  Slabs.blow ((1 <<< n)-1) (2*n) (12-i)
+theorem bits : ∀ i : Fin 13,
+    leftMask i.val <<< (64 <<< i.val) = Slabs.quickMask 64 13 i.val := by decide +kernel
+theorem mask_eq (w : Nat) : maskIn w = transform w := by
+  have e (x : Nat) (i : Fin 13) :
+      Slabs.quickStep 64 13 i.val x =
+      Nat.xor x (Nat.shiftLeft (Nat.land x (leftMask i.val)) (64 <<< i.val)) := by
+    change x ^^^ ((x <<< (64 <<< i.val)) &&& Slabs.quickMask 64 13 i.val) =
+           x ^^^ ((x &&& leftMask i.val) <<< (64 <<< i.val))
+    rw [Nat.shiftLeft_and_distrib,bits]
+  have ef : (fun (x : Nat) (i : Fin 13) => Slabs.quickStep 64 13 i.val x) =
+      (fun x i => Nat.xor x (Nat.shiftLeft (Nat.land x (leftMask i.val)) (64 <<< i.val))) :=
+    funext fun x => funext (e x)
+  rw [transform,ef]
+  rfl
+open ParallelStream WireGrid MomentComposition FullCube
+def chooseRow (j : Nat) := lowMasks[j]?.getD 0
+theorem routes : ∀ j : Fin 16, chooseRow j = routeIndex lowRoutes j := by decide +kernel
+-- Bound the quotient by one 64-bit word for every route.
+def clipField (w a n : Nat) :=
+  Nat.shiftRight (Nat.land w (Nat.shiftLeft (Nat.sub (Nat.shiftLeft 1 (64*n)) 1) (64*a))) (64*a)
+theorem clipBit (w a n z : Nat) :
+    (clipField w a n).testBit z = (w.testBit (64*a+z) && decide (z<64*n)) := by
+  change (((w &&& (((1 <<< (64*n))-1) <<< (64*a))) >>> (64*a))).testBit z = _
+  rw [Nat.testBit_shiftRight,Nat.testBit_and,Nat.testBit_shiftLeft,Nat.one_shiftLeft,
+    Nat.testBit_two_pow_sub_one,decide_eq_true (Nat.le_add_right ..),Bool.true_and,Nat.add_sub_cancel_left]
+def grab (w j : Nat) := clipField (maskIn w) (chooseRow j) 1
+def packet (w : Nat) := fields (grab w) 64 16
+theorem readPacket (w j z : Nat) (hj : j<16) (hz : z<64) :
+    (packet w).testBit (64*j+z)=(lowMobius (project w z)).testBit (routeIndex lowRoutes j) := by
+  have bound (k) : grab w k < 2^64 := by
+    apply Nat.lt_pow_two_of_testBit
+    intro i hi
+    rw [grab,clipBit,decide_eq_false (by omega : ¬ i < 64*1),Bool.and_false]
+  have a : routeIndex lowRoutes j < 8192 := by have := routeSafe ⟨j,hj⟩; dsimp at this; omega
+  rw [packet,fieldsBit _ _ bound _ _ _ hj hz,grab,clipBit,
+    decide_eq_true (by omega : z < 64*1),Bool.and_true,mask_eq,routes ⟨j,hj⟩]
+  exact projected w ⟨z,hz⟩ _ a
+end Ripple
 end
 
 -- Packed
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
-set_option linter.all false
 set_option exponentiation.threshold 16384
 namespace ParallelStream
 open FullCube WireGrid MomentComposition
-
 
 def twist (w : Nat) (r : Nat × Nat) :=
   let x := (w ^^^ (w >>> r.2)) &&& r.1
@@ -1766,32 +1532,38 @@ theorem wired (l : List (Nat × Nat)) (h : ∀ r∈l,safe r) (w j : Nat) :
     simp only [List.foldl_cons,List.foldr_cons,ih (by simpa using (List.forall_mem_cons.mp h).2),
       twistBit r ((List.forall_mem_cons.mp h).1)]
 
-
-def keep (w : Nat) := Scatter.gather (transform w)
+-- The sixteen fields stay in their original order until the high transform.
+def keep (w : Nat) := Ripple.packet w &&& ((1 <<< 1024)-1)
 theorem keepBound (w : Nat) : keep w < 2^1024 := by
-  by_contra! h
-  obtain ⟨i,hi,e⟩ := Nat.exists_ge_and_testBit_of_ge_two_pow h
-  rw [keep,Scatter.linear,decide_eq_false (by omega),Bool.false_and] at e
-  contradiction
+  unfold keep
+  rw [Nat.one_shiftLeft];exact Nat.and_le_right.trans_lt (Nat.sub_lt (Nat.two_pow_pos _) (by decide))
 theorem keepRead (w : Nat) (z : Fin 64) (b : Fin 16) :
-    (keep w).testBit (16*z.val+b.val)=
+    (keep w).testBit (64*b.val+z.val)=
     (retainMoments (lowMobius (project w z.val))).testBit b.val := by
-  have hi : routeIndex lowRoutes b.val < 8192 := by
-    have := routeSafe b;omega
-  rw [keep,Scatter.linear,decide_eq_true (by omega),Bool.true_and,Scatter.addr,
-      show (16*z.val+b.val)/16=z.val by omega,show (16*z.val+b.val)%16=b.val by omega,
-      ← Scatter.key b,projected _ z _ hi,retainedBit _ _ b.isLt]
+  rw [keep,Nat.testBit_and,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one,
+      decide_eq_true (by omega : 64*b.val+z.val<1024),Bool.and_true,
+      Ripple.readPacket _ _ _ b.isLt z.isLt,retainedBit _ _ b.isLt]
 
 def chunk (g : Table) (n : Nat) :=
   fields (fun j => keep (g.toArray[13*n+j]?.getD 0)) 1024 13
 def compress (tile : Nat) : List Nat :=
   let g := fast tile
   List.ofFn fun n : Fin 2 => chunk g n.val
+def offset (i b : Nat) := 1024*(i/64%13)+(64*b+i%64)
+def viewBit (v : List Nat) (i : Fin 1600) (b : Nat) : Nat :=
+  if (v[i.val/832]?.getD 0).testBit (offset i.val b) then 1 else 0
 def piece (cache : List Nat) (i : Fin 1600) : Nat :=
-  ((cache[i.val/832]?.getD 0) >>> (16*(i.val%832))) &&& (2^16-1)
-
+  (fields (viewBit cache i) 1 16) &&& (2^16-1)
 theorem piece_bound (cache : List Nat) (i : Fin 1600) : piece cache i<2^16 :=
   Nat.and_le_right.trans_lt (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0<1))
+theorem piece_bit (v : List Nat) (i : Fin 1600) {b : Nat} (hb : b<16) :
+    (piece v i).testBit b=(v[i.val/832]?.getD 0).testBit (offset i.val b) := by
+  have bound (j : Nat) : viewBit v i j < 2^1 := by unfold viewBit;split <;> decide
+  rw [piece,Nat.testBit_and,Nat.testBit_two_pow_sub_one,decide_eq_true hb,Bool.and_true]
+  have e := fieldsBit (viewBit v i) 1 bound 16 b 0 hb (by decide)
+  simp only [Nat.one_mul,Nat.add_zero] at e
+  rw [e,viewBit]
+  cases h : (v[i.val/832]?.getD 0).testBit (offset i.val b) <;> rfl
 
 theorem read_piece (t : Nat) (i : Fin 1600) :
     piece (compress t) i = retainMoments (lowMobius (outputWord (fast t) i.val)) := by
@@ -1799,13 +1571,11 @@ theorem read_piece (t : Nat) (i : Fin 1600) :
   intro j
   have h : i.val/832<2 := by omega
   by_cases hj : j<16
-  · rw [piece,Nat.testBit_and,Nat.testBit_two_pow_sub_one,decide_eq_true hj,Bool.and_true,
-        Nat.testBit_shiftRight,compress,List.getElem?_ofFn,dif_pos h,Option.getD_some]
+  · rw [piece_bit _ _ hj,compress,List.getElem?_ofFn,dif_pos h,Option.getD_some]
     let l := i.val/64%13
     have lt : l<13 := by dsimp [l];omega
-    change (chunk (fast t) (i.val/832)).testBit (16*(i.val%832)+j) = _
-    have e : 16*(i.val%832)+j=1024*l+(16*(i.val%64)+j) := by dsimp [l];omega
-    rw [e,chunk,fieldsBit _ _ (fun _ => keepBound _) _ _ _ lt (by omega),
+    change (chunk (fast t) (i.val/832)).testBit (1024*l+(64*j+i.val%64)) = _
+    rw [chunk,fieldsBit _ _ (fun _ => keepBound _) _ _ _ lt (by omega),
         show 13*(i.val/832)+l=i.val/64 by dsimp [l];omega]
     exact keepRead _ ⟨_,by omega⟩ ⟨_,hj⟩
   · rw [piece,retainMoments,Nat.testBit_and,Nat.testBit_two_pow_sub_one,
@@ -1839,10 +1609,7 @@ end
 
 -- Archive
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option linter.all false
-set_option maxHeartbeats 2000000
 namespace ParallelStream
 
 abbrev Store := Nat → List Nat
@@ -1865,10 +1632,7 @@ end
 
 -- FastDef
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
-set_option linter.all false
 set_option exponentiation.threshold 16384
 namespace Dense
 open WireGrid ParallelStream
@@ -1971,9 +1735,6 @@ end
 
 -- StepOnly
 section
-set_option Elab.async false
-set_option linter.all false
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
 namespace Dense
 open WireGrid ParallelStream
@@ -2012,10 +1773,7 @@ end
 
 -- Startup
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
-set_option linter.all false
 namespace Dense
 open WireGrid ParallelStream
 open Bound24 (RC Lane)
@@ -2041,45 +1799,57 @@ theorem sameFast (t : Nat) : fromVec (loop t)=fast t := by
 end Dense
 end
 
--- WeaveBrisk
+-- Brisk
 section
-set_option Elab.async false
-set_option maxHeartbeats 2000000
-set_option linter.all false
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 16384
 namespace Brisk
+open Ripple
 open ParallelStream WireGrid FullCube MomentComposition Dense
-def refresh (w : Nat) :=
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 1) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 1) 1) 2 18) 1)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 2) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 2) 1) 4 17) 2)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 4) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 4) 1) 8 16) 4)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 8) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 8) 1) 16 15) 8)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 16) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 16) 1) 32 14) 16)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 32) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 32) 1) 64 13) 32)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 64) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 64) 1) 128 12) 64)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 128) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 128) 1) 256 11) 128)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 256) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 256) 1) 512 10) 256)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 512) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 512) 1) 1024 9) 512)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 1024) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 1024) 1) 2048 8) 1024)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 2048) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 2048) 1) 4096 7) 2048)))
-  let w := (Nat.xor w (Nat.land (Nat.shiftLeft w 4096) (Nat.shiftLeft (Slabs.blow (Nat.sub (Nat.shiftLeft 1 4096) 1) 8192 6) 4096)))
-  w
-
-def cuts (i : Nat) := (Slabs.blow ((1 <<< (1 <<< i))-1) (2*(1 <<< i)) (18-i)) <<< (1 <<< i)
-theorem cutEq : ∀ i : Fin 13, cuts i.val = tiles i.val := by decide +kernel
-theorem sameRefresh (w : Nat) : refresh w = transform w := by
-  have ee : (fun (w : Nat) (i : Fin 13) => adjust w i.val) =
-      (fun (w : Nat) (i : Fin 13) => w ^^^ ((w <<< (1 <<< i.val)) &&& cuts i.val)) := by
-    funext w i;rw [cutEq,adjust]
-  rw [transform,ee]
+-- The last three fields are consecutive. Extract them as one 192-bit interval.
+def byColumns (f : Nat → Nat → Nat) :=
+  (Nat.lor (f 2047 1)
+    (Nat.shiftLeft (Nat.lor (f 3839 1)
+    (Nat.shiftLeft (Nat.lor (f 4095 1)
+    (Nat.shiftLeft (Nat.lor (f 6143 1)
+    (Nat.shiftLeft (Nat.lor (f 7167 1)
+    (Nat.shiftLeft (Nat.lor (f 7679 1)
+    (Nat.shiftLeft (Nat.lor (f 7935 1)
+    (Nat.shiftLeft (Nat.lor (f 8063 1)
+    (Nat.shiftLeft (Nat.lor (f 8127 1)
+    (Nat.shiftLeft (Nat.lor (f 8159 1)
+    (Nat.shiftLeft (Nat.lor (f 8175 1)
+    (Nat.shiftLeft (Nat.lor (f 8183 1)
+    (Nat.shiftLeft (Nat.lor (f 8187 1)
+    (Nat.shiftLeft (f 8189 3) 64)) 64)) 64)) 64)) 64)) 64)) 64)) 64)) 64)) 64)) 64)) 64)) 64))
+def byRow (f : Nat → Nat → Nat) (j : Nat) := f (chooseRow j) 1
+theorem readers (f : Nat → Nat → Nat)
+    (h : f 8189 3 = (f 8189 1 ||| ((f 8190 1 ||| ((f 8191 1 ||| (0 <<< 64)) <<< 64)) <<< 64))) :
+    byColumns f = FullCube.fields (byRow f) 64 16 := by
+  unfold byColumns
+  rw [h]
   rfl
-def takeWord (w : Nat) := Scatter.gather (refresh w)
+theorem last3 (w : Nat) :
+    clipField w 8189 3 = (clipField w 8189 1 ||| ((clipField w 8190 1 ||| ((clipField w 8191 1 ||| (0 <<< 64)) <<< 64)) <<< 64)) := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [Nat.zero_shiftLeft, Nat.or_zero, Nat.testBit_or, Nat.testBit_shiftLeft, clipBit]
+  simp only [Nat.mul_one]
+  by_cases l : i < 64
+  · simp [l, show i < 64*3 by omega, show ¬64 ≤ i by omega]
+  by_cases u : i < 128
+  · simp [l, show 64 ≤ i by omega, show i-64<64 by omega, show ¬ (64 ≤ i - 64) by omega,
+      show i<64*3 by omega, show 64*8190+(i-64) = 64*8189+i by omega]
+  · simp [l,show 64 ≤ i by omega,show (64 ≤ i - 64) by omega,show ¬ (i - 64 < 64) by omega,
+      show 64*8191+(i-64-64)=64*8189+i by omega,show i-64-64<64 ↔ i<64*3 by omega]
+def directRead (w : Nat) := byColumns (clipField (maskIn w))
+theorem directRead_eq (w : Nat) : directRead w = packet w := readers (clipField (maskIn w)) (last3 _)
+def takeWord (w : Nat) := directRead w &&& ((1 <<< 1024)-1)
 def squash (x : Vec) : List Nat :=
   [(takeWord (x.1) ||| ((takeWord (x.2.1) ||| ((takeWord (x.2.2.1) ||| ((takeWord (x.2.2.2.1) ||| ((takeWord (x.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| (0 <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)),
    (takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((takeWord (x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2) ||| ((takeWord 0 ||| (0 <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024))]
 def emitValues (t : Nat) := squash (loop t)
-theorem sameKeep (w : Nat) : takeWord w = keep w := by rw [takeWord,sameRefresh]; rfl
+theorem sameKeep (w : Nat) : takeWord w = keep w := by rw [takeWord,directRead_eq]; rfl
 
 theorem transfer (h : Nat → Nat) (x : Vec) :
     [(h (x.1) ||| ((h (x.2.1) ||| ((h (x.2.2.1) ||| ((h (x.2.2.2.1) ||| ((h (x.2.2.2.2.1) ||| ((h (x.2.2.2.2.2.1) ||| ((h (x.2.2.2.2.2.2.1) ||| ((h (x.2.2.2.2.2.2.2.1) ||| ((h (x.2.2.2.2.2.2.2.2.1) ||| ((h (x.2.2.2.2.2.2.2.2.2.1) ||| ((h (x.2.2.2.2.2.2.2.2.2.2.1) ||| ((h (x.2.2.2.2.2.2.2.2.2.2.2.1) ||| ((h (x.2.2.2.2.2.2.2.2.2.2.2.2.1) ||| (0 <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)) <<< 1024)),
@@ -2097,58 +1867,105 @@ end
 
 -- Spins
 section
-set_option Elab.async false
 set_option maxHeartbeats 300000
 set_option maxRecDepth 131072
-set_option linter.all false
 namespace Tint
 open WireGrid FullCube
 def ones : Nat := Nat.sub (Nat.shiftLeft 1 524288) 1
-def flip (b : Bool) (w : Nat) := if b then ones ^^^ w else w
+def flip (b : Bool) (w : Nat) := if b then w ^^^ ones else w
 
 theorem plus (a b : Bool) (x y : Nat) :
     flip a x ^^^ flip b y = flip (a ^^ b) (x ^^^ y) := by
   cases a <;> cases b <;> simp only [flip,Bool.false_eq_true,ite_true,ite_false,
     Bool.false_xor,Bool.xor_false,Bool.xor_self]
-  · rw [Nat.xor_left_comm]
   · rw [Nat.xor_assoc]
-  · rw [Nat.xor_assoc,Nat.xor_left_comm x,← Nat.xor_assoc,Nat.xor_self,Nat.zero_xor]
-
+  · rw [Nat.xor_assoc,Nat.xor_comm ones,Nat.xor_assoc]
+  · rw [Nat.xor_assoc,Nat.xor_left_comm ones,Nat.xor_self,Nat.xor_zero]
 theorem cancel (a b : Bool) (x : Nat) :
     flip a (flip b x) = flip (a ^^ b) x := by
   cases a <;> cases b <;> simp [flip,Nat.xor_assoc]
+theorem high (f : Nat → Nat) (h : ∀ i, f i < 2^64) (k p : Nat)
+    (hp : 64*k ≤ p) : (fields f 64 k).testBit p = false := by
+  induction k generalizing p f with
+  | zero => simp [fields]
+  | succ k ih =>
+    rw [fields,Nat.testBit_or,Nat.testBit_shiftLeft,
+      Nat.testBit_lt_two_pow ((h 0).trans_le (Nat.pow_le_pow_right (by decide) (by omega : 64≤p))),
+      ih _ (fun i => h (i+1)) (p-64) (by omega)]
+    simp
+
+theorem rawmask (n i : Nat) (h : n ≤ 64) :
+    (mask n).testBit i = (decide (i < 524288) && decide (i%64<n)) := by
+  have lim : (1 <<< n)-1 < 2^64 := by
+    rw [Nat.one_shiftLeft]
+    exact (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0<1)).trans_le (Nat.pow_le_pow_right (by decide) h)
+  rw [mask,broadcast,spread_eq]
+  by_cases lt : i<524288
+  · have hh := fieldsBit (fun _ => (1 <<< n)-1) 64 (fun _ => lim) (2^13) (i/64) (i%64)
+      (by omega) (by omega)
+    rw [Nat.div_add_mod] at hh
+    rw [hh,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one,decide_eq_true lt,Bool.true_and]
+  · rw [high _ (fun _ => lim) _ _ (by omega),decide_eq_false lt,Bool.false_and]
+
+theorem turnBit (w r i : Nat) :
+    (rol w r).testBit i =
+    (decide (i < 524288) && w.testBit (if i%64<r%64 then (64-r%64)+i else i-r%64)) := by
+  change (((w &&& mask (64-r%64)) <<< (r%64)) |||
+    ((w >>> (64-r%64)) &&& mask (r%64))).testBit i = _
+  rw [Nat.testBit_or,Nat.testBit_and,Nat.testBit_shiftLeft,Nat.testBit_shiftRight,Nat.testBit_and,
+    rawmask _ _ (by omega),rawmask _ _ (by omega)]
+  by_cases large : i<524288
+  · by_cases h : i%64<r%64
+    · rw [if_pos h,decide_eq_true h,decide_eq_true large]
+      by_cases q : r%64 ≤ i
+      · have u : (i-r%64)%64 ≥ 64-r%64 := by omega
+        rw [decide_eq_false (not_lt_of_ge u)]
+        simp
+      · rw [decide_eq_false q]
+        simp
+    · rw [if_neg h,decide_eq_false h,decide_eq_true large,
+          decide_eq_true (by omega : i-r%64<524288),
+          decide_eq_true (by omega : (i-r%64)%64<64-r%64),
+          decide_eq_true (by omega : i≥r%64)]
+      simp
+  · rw [decide_eq_false large]
+    by_cases t : i-r%64<524288
+    · have no : ¬ ((i-r%64)%64<64-r%64) := by omega
+      rw [decide_eq_false no]
+      simp
+    · rw [decide_eq_false t]
+      simp
 
 theorem full (i : Nat) : ones.testBit i = decide (i<524288) := by
   change ((1 <<< 524288)-1 : Nat).testBit i = _
-  generalize 524288 = n
+  generalize 524288 = m
   rw [Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one]
 
+theorem propTurn (M : Nat) (top : ∀ i, M.testBit i = decide (i<524288))
+    (x r i : Nat) : (rol (x ^^^ M) r).testBit i = (rol x r ^^^ M).testBit i := by
+  simp only [turnBit,Nat.testBit_xor,top]
+  by_cases h : i < 524288
+  · have ht : (if i%64<r%64 then (64-r%64)+i else i-r%64)<524288 := by split <;> omega
+    simp only [decide_eq_true h,decide_eq_true ht,Bool.true_and]
+  · simp only [decide_eq_false h,Bool.false_and,Bool.xor_false]
 
 theorem turn (b : Bool) (x r : Nat) :
     rol (flip b x) r = flip b (rol x r) := by
   cases b
   · exact rfl
-  · apply Nat.eq_of_testBit_eq
-    intro i
-    simp only [flip,ite_true,rol_all,Nat.testBit_xor,full]
-    by_cases h : i < 524288
-    · have ht : (if i<8192*(r%64) then i+(524288-8192*(r%64)) else i-8192*(r%64)) < 524288 := by
-        split <;> omega
-      simp only [decide_eq_true h,decide_eq_true ht,Bool.true_and]
-    · simp only [decide_eq_false h,Bool.false_and,Bool.false_xor]
+  · exact Nat.eq_of_testBit_eq (propTurn ones full x r)
+
 theorem short (x r i : Nat) (h : ones.testBit i = false) :
     (rol x r).testBit i = false := by
   have f := (full i).symm.trans h
-  exact (rol_all x r i).trans (by rw [f];rfl)
+  exact (turnBit x r i).trans (by rw [f];rfl)
+
 end Tint
 end
 
--- Chi
+-- Twist2
 section
-set_option Elab.async false
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
-set_option linter.all false
 namespace Tint
 open Dense WireGrid
 def tint (v : Vec) : Vec :=
@@ -2237,10 +2054,10 @@ theorem chi_bits (a b c d x y z : Bool) :
   revert a b c d x y z
   decide +kernel
 
-def bitF (m : Nat) (a : Bool) (v : Nat) := if a then m ^^^ v else v
+def bitF (m : Nat) (a : Bool) (v : Nat) := if a then v ^^^ m else v
 theorem bitRead (m : Nat) (a : Bool) (v i : Nat) :
     (bitF m a v).testBit i = ((m.testBit i && a) ^^ v.testBit i) := by
-  cases a <;> simp [bitF,Nat.testBit_xor]
+  cases a <;> simp [bitF,Nat.testBit_xor,Bool.xor_comm]
 theorem pairRead (b : Bool) (u w i : Nat) :
     (pair b u w).testBit i = if b then (u.testBit i || w.testBit i)
       else (u.testBit i && w.testBit i) := by
@@ -2263,46 +2080,45 @@ theorem mixBits (M : Nat) (a b c d : Bool) (x y z : Nat)
   | false =>
     simp only [Bool.false_and,Bool.false_xor,hy i h,hz i h,Bool.or_false,
       Bool.and_false,ite_self]
+theorem mix (a b c d : Bool) (x y z s t : Nat) :
+    let o := a ^^ d
+    let l := (!b) ^^ o
+    let r := c ^^ o
+    flip a x ^^^ pair o (flip l (flip b (rol y s))) (flip r (flip c (rol z t))) =
+       flip d (x ^^^ (rol z t ^^^ (rol y s &&& rol z t))) :=
+  mixBits ones a b c d x _ _ (short y s) (short z t)
 def back (u : Vec) (rc : Nat) : Vec :=
   (((u.1) ^^^ pair false (flip false (u.2.1)) (flip false (u.2.2.1))) ^^^ flip true rc, ((u.2.1) ^^^ pair false (flip true (u.2.2.1)) (flip false (u.2.2.2.1))), ((u.2.2.1) ^^^ pair true (flip false (u.2.2.2.1)) (flip false (u.2.2.2.2.1))), ((u.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.1)) (flip false (u.1))), ((u.2.2.2.2.1) ^^^ pair true (flip false (u.1)) (flip false (u.2.1))), ((u.2.2.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.1) ^^^ pair true (flip false (u.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.2.2.2.2.1)) (flip true (u.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.2.2.2.2.2.1)) (flip true (u.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip true (u.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip false (u.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip false (u.2.2.2.2.2.2.2.2.2.2.1)) (flip true (u.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip true (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip true (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair false (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ pair true (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2) ^^^ pair false (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)) (flip false (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1))))
 def nativeChi (u : Vec) (rc : Nat) : Vec :=
   (((u.1) ^^^ ((u.2.2.1) ^^^ ((u.2.1) &&& (u.2.2.1)))) ^^^ rc, ((u.2.1) ^^^ ((u.2.2.2.1) ^^^ ((u.2.2.1) &&& (u.2.2.2.1)))), ((u.2.2.1) ^^^ ((u.2.2.2.2.1) ^^^ ((u.2.2.2.1) &&& (u.2.2.2.2.1)))), ((u.2.2.2.1) ^^^ ((u.1) ^^^ ((u.2.2.2.2.1) &&& (u.1)))), ((u.2.2.2.2.1) ^^^ ((u.2.1) ^^^ ((u.1) &&& (u.2.1)))), ((u.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))), ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) ^^^ ((u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) &&& (u.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)))))
-def clean (a : Nat) : Prop := ∀ i, ones.testBit i = false → a.testBit i = false
-
-theorem clean_all (v : Vec) (j : Fin 25) : clean ((fromVec (front v))[j.val]) := by
-  fin_cases j <;> exact short _ _
-
-theorem chi_aux (w : Vec) (rc : Nat) (h : ∀ j : Fin 25, clean ((fromVec w)[j.val])) :
-    back (pre w) rc = tint (nativeChi w rc) := by
-  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (?_))))))))))))))))))))))))
-  · exact (congrArg (fun z => z ^^^ flip true rc) (mixBits ones false true false false _ _ _ (h 1) (h 2))).trans (plus false true _ rc)
-  · exact mixBits ones true false false true _ _ _ (h 2) (h 3)
-  · exact mixBits ones false false true true _ _ _ (h 3) (h 4)
-  · exact mixBits ones false true false false _ _ _ (h 4) (h 0)
-  · exact mixBits ones true false true false _ _ _ (h 0) (h 1)
-  · exact mixBits ones true true false true _ _ _ (h 6) (h 7)
-  · exact mixBits ones true false true false _ _ _ (h 7) (h 8)
-  · exact mixBits ones false true true false _ _ _ (h 8) (h 9)
-  · exact mixBits ones true true true true _ _ _ (h 9) (h 5)
-  · exact mixBits ones true true true false _ _ _ (h 5) (h 6)
-  · exact mixBits ones false false true true _ _ _ (h 11) (h 12)
-  · exact mixBits ones false true false false _ _ _ (h 12) (h 13)
-  · exact mixBits ones true false true false _ _ _ (h 13) (h 14)
-  · exact mixBits ones false true false false _ _ _ (h 14) (h 10)
-  · exact mixBits ones true false false false _ _ _ (h 10) (h 11)
-  · exact mixBits ones true false true false _ _ _ (h 16) (h 17)
-  · exact mixBits ones false true false false _ _ _ (h 17) (h 18)
-  · exact mixBits ones true false true false _ _ _ (h 18) (h 19)
-  · exact mixBits ones false true true true _ _ _ (h 19) (h 15)
-  · exact mixBits ones true true false true _ _ _ (h 15) (h 16)
-  · exact mixBits ones true false true false _ _ _ (h 21) (h 22)
-  · exact mixBits ones false true true true _ _ _ (h 22) (h 23)
-  · exact mixBits ones true true false true _ _ _ (h 23) (h 24)
-  · exact mixBits ones true false true false _ _ _ (h 24) (h 20)
-  · exact mixBits ones false true false false _ _ _ (h 20) (h 21)
-
 theorem chi_eq (v : Vec) (rc : Nat) :
-    back (pre (front v)) rc = tint (nativeChi (front v) rc) := chi_aux _ _ (clean_all v)
+    back (pre (front v)) rc = tint (nativeChi (front v) rc) := by
+  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ (?_))))))))))))))))))))))))
+  · exact (congrArg (fun z => z ^^^ flip true rc) (mix false true false false _ _ _ _ _)).trans (plus false true _ rc)
+  · exact mix true false false true _ _ _ _ _
+  · exact mix false false true true _ _ _ _ _
+  · exact mix false true false false _ _ _ _ _
+  · exact mix true false true false _ _ _ _ _
+  · exact mix true true false true _ _ _ _ _
+  · exact mix true false true false _ _ _ _ _
+  · exact mix false true true false _ _ _ _ _
+  · exact mix true true true true _ _ _ _ _
+  · exact mix true true true false _ _ _ _ _
+  · exact mix false false true true _ _ _ _ _
+  · exact mix false true false false _ _ _ _ _
+  · exact mix true false true false _ _ _ _ _
+  · exact mix false true false false _ _ _ _ _
+  · exact mix true false false false _ _ _ _ _
+  · exact mix true false true false _ _ _ _ _
+  · exact mix false true false false _ _ _ _ _
+  · exact mix true false true false _ _ _ _ _
+  · exact mix false true true true _ _ _ _ _
+  · exact mix true true false true _ _ _ _ _
+  · exact mix true false true false _ _ _ _ _
+  · exact mix false true true true _ _ _ _ _
+  · exact mix true true false true _ _ _ _ _
+  · exact mix true false true false _ _ _ _ _
+  · exact mix false true false false _ _ _ _ _
 
 theorem sameNative (v : Vec) (rc : Nat) :
     nativeChi (front v) rc = Dense.step v rc := rfl
@@ -2324,14 +2140,105 @@ theorem same (t : Nat) : run t = Dense.loop t := by
 end Tint
 end
 
--- Finish
+-- Emit3
 section
-set_option Elab.async false
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
-set_option linter.all false
 namespace Tint
 open Dense WireGrid ParallelStream
+def emitStep (g : Vec) (rc : Nat) : Vec :=
+  let g0 := (g.1)
+  let g1 := (g.2.1)
+  let g2 := (g.2.2.1)
+  let g3 := (g.2.2.2.1)
+  let g4 := (g.2.2.2.2.1)
+  let g5 := (g.2.2.2.2.2.1)
+  let g6 := (g.2.2.2.2.2.2.1)
+  let g7 := (g.2.2.2.2.2.2.2.1)
+  let g8 := (g.2.2.2.2.2.2.2.2.1)
+  let g9 := (g.2.2.2.2.2.2.2.2.2.1)
+  let g10 := (g.2.2.2.2.2.2.2.2.2.2.1)
+  let g11 := (g.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g12 := (g.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g13 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g14 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g15 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g16 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g17 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g18 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g19 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g20 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g21 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g22 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g23 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  let g24 := (g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)
+  let c0 := g0 ^^^ g5 ^^^ g10 ^^^ g15 ^^^ g20
+  let c1 := g1 ^^^ g6 ^^^ g11 ^^^ g16 ^^^ g21
+  let c2 := g2 ^^^ g7 ^^^ g12 ^^^ g17 ^^^ g22
+  let c3 := g3 ^^^ g8 ^^^ g13 ^^^ g18 ^^^ g23
+  let c4 := g4 ^^^ g9 ^^^ g14 ^^^ g19 ^^^ g24
+  let d0 := c4 ^^^ rol c1 1
+  let d1 := c0 ^^^ rol c2 1
+  let d2 := c1 ^^^ rol c3 1
+  let d3 := c2 ^^^ rol c4 1
+  let d4 := c3 ^^^ rol c0 1
+  let s0 := rol (g0 ^^^ d0) 0
+  let s1 := rol (g6 ^^^ d1) 44
+  let s2 := rol (g12 ^^^ d2) 43
+  let s3 := rol (g18 ^^^ d3) 21
+  let s4 := rol (g24 ^^^ d4) 14
+  let s5 := rol (g3 ^^^ d3) 28
+  let s6 := rol (g9 ^^^ d4) 20
+  let s7 := rol (g10 ^^^ d0) 3
+  let s8 := rol (g16 ^^^ d1) 45
+  let s9 := rol (g22 ^^^ d2) 61
+  let s10 := rol (g1 ^^^ d1) 1
+  let s11 := rol (g7 ^^^ d2) 6
+  let s12 := rol (g13 ^^^ d3) 25
+  let s13 := rol (g19 ^^^ d4) 8
+  let s14 := rol (g20 ^^^ d0) 18
+  let s15 := rol (g4 ^^^ d4) 27
+  let s16 := rol (g5 ^^^ d0) 36
+  let s17 := rol (g11 ^^^ d1) 10
+  let s18 := rol (g17 ^^^ d2) 15
+  let s19 := rol (g23 ^^^ d3) 56
+  let s20 := rol (g2 ^^^ d2) 62
+  let s21 := rol (g8 ^^^ d3) 55
+  let s22 := rol (g14 ^^^ d4) 39
+  let s23 := rol (g15 ^^^ d0) 41
+  let s24 := rol (g21 ^^^ d1) 2
+  let i2 := flip true s2
+  let i5 := flip true s5
+  let i9 := flip true s9
+  let i11 := flip true s11
+  let i19 := flip true s19
+  let i22 := flip true s22
+  let v0 := s0 ^^^ (pair false (flip false s1) (flip false s2)) ^^^ rc
+  let v1 := s1 ^^^ (pair false i2 (flip false s3))
+  let v2 := s2 ^^^ (pair true (flip false s3) (flip false s4))
+  let v3 := s3 ^^^ (pair false (flip false s4) (flip false s0))
+  let v4 := s4 ^^^ (pair true (flip false s0) (flip false s1))
+  let v5 := s5 ^^^ (pair false (flip false s6) (flip false s7))
+  let v6 := s6 ^^^ (pair true (flip false s7) (flip false s8))
+  let v7 := s7 ^^^ (pair false (flip false s8) i9)
+  let v8 := s8 ^^^ (pair false (flip false s9) i5)
+  let v9 := s9 ^^^ (pair true i5 (flip false s6))
+  let v10 := s10 ^^^ (pair true (flip false s11) (flip false s12))
+  let v11 := s11 ^^^ (pair false (flip false s12) (flip false s13))
+  let v12 := s12 ^^^ (pair true (flip false s13) (flip false s14))
+  let v13 := s13 ^^^ (pair false (flip false s14) (flip false s10))
+  let v14 := s14 ^^^ (pair true (flip false s10) i11)
+  let v15 := s15 ^^^ (pair true (flip false s16) (flip false s17))
+  let v16 := s16 ^^^ (pair false (flip false s17) (flip false s18))
+  let v17 := s17 ^^^ (pair true (flip false s18) (flip false s19))
+  let v18 := s18 ^^^ (pair true i19 (flip false s15))
+  let v19 := s19 ^^^ (pair false (flip false s15) (flip false s16))
+  let v20 := s20 ^^^ (pair true (flip false s21) (flip false s22))
+  let v21 := s21 ^^^ (pair true i22 (flip false s23))
+  let v22 := s22 ^^^ (pair false (flip false s23) (flip false s24))
+  let v23 := s23 ^^^ (pair true (flip false s24) (flip false s20))
+  let v24 := s24 ^^^ (pair false (flip false s20) (flip false s21))
+  (v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24)
+
 local infixl:33 " +++ " => Nat.xor
 def active (g : Vec) (rc : Nat) : Vec :=
   let g0 := (g.1)
@@ -2394,12 +2301,12 @@ def active (g : Vec) (rc : Nat) : Vec :=
   let s22 := rol (g14 +++ d4) 39
   let s23 := rol (g15 +++ d0) 41
   let s24 := rol (g21 +++ d1) 2
-  let i2 := Nat.xor ones s2
-  let i5 := Nat.xor ones s5
-  let i9 := Nat.xor ones s9
-  let i11 := Nat.xor ones s11
-  let i19 := Nat.xor ones s19
-  let i22 := Nat.xor ones s22
+  let i2 := Nat.xor s2 ones
+  let i5 := Nat.xor s5 ones
+  let i9 := Nat.xor s9 ones
+  let i11 := Nat.xor s11 ones
+  let i19 := Nat.xor s19 ones
+  let i22 := Nat.xor s22 ones
   let v0 := s0 +++ (Nat.land s1 s2) +++ rc
   let v1 := s1 +++ (Nat.land i2 s3)
   let v2 := s2 +++ (Nat.lor s3 s4)
@@ -2427,86 +2334,158 @@ def active (g : Vec) (rc : Nat) : Vec :=
   let v24 := s24 +++ (Nat.land s20 s21)
   (v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24)
 
+theorem activeEq (v : Vec) (rc : Nat) : active v rc = emitStep v rc := by
+  simp only [active,emitStep,flip,pair,Bool.false_eq_true,ite_true,ite_false]
+  <;> rfl
 
 theorem emitStepEq (v : Vec) (rc : Nat) :
     active v (flip true rc) = jump v rc := by
-  simp only [active,jump,back,front,flip,pair,Bool.false_eq_true,ite_true,ite_false]
+  rw [activeEq]
+  simp only [jump,back,front,emitStep]
   <;> rfl
 
-
-def fastLow := (Nat.lor (Nat.lor (Nat.lor (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 1) 1)) 1) (Nat.lor (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 2) 1)) 8194) (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 4) 1)) 16388))) (Nat.lor (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 8) 1)) 24584) (Nat.lor (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 16) 1)) 32784) (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 32) 1)) 40992)))) (Nat.lor (Nat.lor (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 64) 1)) 49216) (Nat.lor (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 128) 1)) 57472) (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 256) 1)) 65792))) (Nat.lor (Nat.lor (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 512) 1)) 74240) (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 1024) 1)) 82944)) (Nat.lor (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 2048) 1)) 92160) (Nat.shiftLeft (Nat.div stripe (Nat.add (Nat.shiftLeft 1 4096) 1)) 102400)))))
-theorem lowEq : fastLow = WireGrid.low := by decide +kernel
-def fastSeed (t : Nat) := fastLow ||| broadcast ((t%8192) <<< 13)
-theorem seedEq (t : Nat) : fastSeed t = first t := by rw [fastSeed,lowEq];rfl
-def fastStart (t : Nat) : Vec := (fastSeed t, stripe <<< 8192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-theorem startEq (t : Nat) : fastStart t = Dense.start t := by
-  have e : stripe <<< 8192 = broadcast 2 := by decide +kernel
-  rw [fastStart,e,seedEq];rfl
-
-def rc0 := (Nat.xor ones stripe)
-def rc1 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 8192) (Nat.lor (Nat.shiftLeft stripe 57344) (Nat.shiftLeft stripe 122880))))
-def rc2 := (Nat.xor ones (Nat.lor (Nat.lor (Nat.shiftLeft stripe 8192) (Nat.shiftLeft stripe 24576)) (Nat.lor (Nat.shiftLeft stripe 57344) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.shiftLeft stripe 516096)))))
-def rc3 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.lor (Nat.shiftLeft stripe 253952) (Nat.shiftLeft stripe 516096))))
-def rc4 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.shiftLeft stripe 8192)) (Nat.lor (Nat.shiftLeft stripe 24576) (Nat.lor (Nat.shiftLeft stripe 57344) (Nat.shiftLeft stripe 122880)))))
-def rc5 := (Nat.xor ones (Nat.lor stripe (Nat.shiftLeft stripe 253952)))
-def rc6 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.shiftLeft stripe 57344)) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.lor (Nat.shiftLeft stripe 253952) (Nat.shiftLeft stripe 516096)))))
-def rc7 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.shiftLeft stripe 24576)) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.shiftLeft stripe 516096))))
-def rc8 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 8192) (Nat.lor (Nat.shiftLeft stripe 24576) (Nat.shiftLeft stripe 57344))))
-def rc9 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 24576) (Nat.shiftLeft stripe 57344)))
-def rc10 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.shiftLeft stripe 24576)) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.shiftLeft stripe 253952))))
-def rc11 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 8192) (Nat.lor (Nat.shiftLeft stripe 24576) (Nat.shiftLeft stripe 253952))))
-def rc12 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.lor (Nat.shiftLeft stripe 8192) (Nat.shiftLeft stripe 24576))) (Nat.lor (Nat.shiftLeft stripe 57344) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.shiftLeft stripe 253952)))))
-def rc13 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.shiftLeft stripe 8192)) (Nat.lor (Nat.shiftLeft stripe 24576) (Nat.lor (Nat.shiftLeft stripe 57344) (Nat.shiftLeft stripe 516096)))))
-def rc14 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.shiftLeft stripe 24576)) (Nat.lor (Nat.shiftLeft stripe 57344) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.shiftLeft stripe 516096)))))
-def rc15 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.shiftLeft stripe 8192)) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.shiftLeft stripe 516096))))
-def rc16 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 8192) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.shiftLeft stripe 516096))))
-def rc17 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 57344) (Nat.shiftLeft stripe 516096)))
-def rc18 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 8192) (Nat.lor (Nat.shiftLeft stripe 24576) (Nat.shiftLeft stripe 122880))))
-def rc19 := (Nat.xor ones (Nat.lor (Nat.lor (Nat.shiftLeft stripe 8192) (Nat.shiftLeft stripe 24576)) (Nat.lor (Nat.shiftLeft stripe 253952) (Nat.shiftLeft stripe 516096))))
-def rc20 := (Nat.xor ones (Nat.lor (Nat.lor stripe (Nat.shiftLeft stripe 57344)) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.lor (Nat.shiftLeft stripe 253952) (Nat.shiftLeft stripe 516096)))))
-def rc21 := (Nat.xor ones (Nat.lor (Nat.shiftLeft stripe 57344) (Nat.lor (Nat.shiftLeft stripe 122880) (Nat.shiftLeft stripe 516096))))
-def rc22 := (Nat.xor ones (Nat.lor stripe (Nat.shiftLeft stripe 253952)))
-def rc23 := (Nat.xor ones (Nat.lor (Nat.lor (Nat.shiftLeft stripe 24576) (Nat.shiftLeft stripe 122880)) (Nat.lor (Nat.shiftLeft stripe 253952) (Nat.shiftLeft stripe 516096))))
-def allRC : List Nat := [rc0,rc1,rc2,rc3,rc4,rc5,rc6,rc7,rc8,rc9,rc10,rc11,rc12,rc13,rc14,rc15,rc16,rc17,rc18,rc19,rc20,rc21,rc22,rc23]
-
-
-theorem rcEq : allRC = Bound24.RC.map (fun rc => flip true (rcWord rc)) := by
-  decide +kernel
-def speed (t : Nat) := tint (allRC.foldl active (tint (fastStart t)))
-
-theorem mapFold {α β γ : Type} (a b : α → β) (f g : γ → β → γ)
-    (h : ∀ x t, f x (a t) = g x (b t)) (v : γ) (l : List α) :
-    (l.map a).foldl f v = (l.map b).foldl g v := by
-  induction l generalizing v with
-  | nil => rfl
-  | cons x xs ih => simp only [List.map_cons,List.foldl_cons,h,ih]
-
-theorem loopEq (v : Vec) (l : List Bound24.Lane) :
-    (l.map (fun c => flip true (rcWord c))).foldl active v =
-    (l.map rcWord).foldl jump v :=
-  mapFold (fun c => flip true (rcWord c)) rcWord active jump
-    (fun w c => emitStepEq w (rcWord c)) v l
-theorem mapEq (xs : List Nat) (v : Vec) (xs' : List Bound24.Lane) (e : xs=xs'.map (fun c=>flip true (rcWord c))) (u : Vec) (hv : v = u) :
-    tint (xs.foldl active (tint v)) = tint ((xs'.map rcWord).foldl jump (tint u)) := by
-  subst xs; subst v; exact congrArg tint (loopEq _ _)
-theorem speedEq (t : Nat) : speed t = Dense.loop t :=
-  (mapEq allRC (fastStart t) Bound24.RC rcEq (Dense.start t) (startEq t)).trans (same t)
+def speed (t : Nat) :=
+    tint ((Bound24.RC.map (fun rc => flip true (rcWord rc))).foldl active (tint (Dense.start t)))
+theorem speedEq (t : Nat) : speed t = Dense.loop t := by
+  have tr (v : Vec) (l : List Bound24.Lane) :
+      (l.map (fun c => flip true (rcWord c))).foldl active v =
+      (l.map rcWord).foldl jump v := by
+    induction l generalizing v with
+    | nil => rfl
+    | cons c cs ih => simp only [List.map_cons,List.foldl_cons,emitStepEq,ih]
+  rw [speed,tr]
+  exact same t
 
 def squeezed (t : Nat) := Brisk.squash (speed t)
 theorem squeezed_eq (t : Nat) : squeezed t = compress t := by
-  exact (congrArg Brisk.squash (speedEq t)).trans (Brisk.same t)
+  rw [squeezed,speedEq]
+  exact Brisk.same t
 end Tint
 end
 
--- Bounds2
+-- Tile
 section
-set_option Elab.async false
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
-set_option linter.all false
-namespace Tint
-open Dense WireGrid ParallelStream FullCube
+namespace Tile
+open WireGrid Dense ParallelStream Tint
 local infixl:33 " +++ " => Nat.xor
+def unit64 : Nat := Nat.div ones 18446744073709551615
+def filled (v : Nat) := Nat.mul v unit64
+def tiled (v : Nat) := filled (Nat.sub (Nat.shiftLeft 1 v) 1)
+def quickRC (c : Bound24.Lane) := filled (Nat.xor c.toNat 0xffffffffffffffff)
+end Tile
+end
+
+-- TileProof
+section
+set_option maxRecDepth 131072
+namespace Tile
+open WireGrid Dense FullCube ParallelStream Tint
+theorem fill_ok (x : Nat) (hx : x < 2^64) : filled x = broadcast x := by
+  have f (i : Nat) : fields (fun _ => 1) 64 i * x = fields (fun _ => x) 64 i := by
+    induction i with
+    | zero => simp [fields]
+    | succ k ih =>
+      rw [fields, fields,Nat.or_comm 1,Nat.or_comm x,
+        ←Nat.shiftLeft_add_eq_or_of_lt (by decide : 1 < 2^64),
+        ←Nat.shiftLeft_add_eq_or_of_lt hx,Nat.add_mul,Nat.one_mul,
+        Nat.shiftLeft_eq,Nat.shiftLeft_eq,mul_right_comm _ (2^64) x,ih]
+  have u : unit64 = broadcast 1 := by decide +kernel
+  change x * unit64 = broadcast x
+  rw [Nat.mul_comm,u]
+  unfold broadcast
+  rw [spread_eq,spread_eq]
+  exact f _
+theorem tiled_ok (v : Nat) (h : v ≤ 64) : tiled v = mask v := by
+  apply fill_ok
+  change (1 <<< v)-1 < 2^64
+  rw [Nat.one_shiftLeft]
+  exact (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0<1)).trans_le (Nat.pow_le_pow_right (by decide) h)
+theorem checkRC : Bound24.RC.map quickRC = Bound24.RC.map (fun rc => flip true (rcWord rc)) := by
+  decide +kernel
+end Tile
+namespace Turbo
+local infixl:33 " +++ " => Nat.xor
+open WireGrid Dense ParallelStream Tint Tile
+def clean (a : Nat) : Prop := ∀ i, ones.testBit i = false → a.testBit i = false
+theorem high_zero {x : Nat} (h : clean x) {i : Nat} (b : 524288 ≤ i) : x.testBit i = false :=
+  h i ((full i).trans (decide_eq_false (Nat.not_lt.mpr b)))
+theorem separate (a b : Nat) (nd : a &&& b = 0) : a ||| b = a+b := by
+  induction b using Nat.div2Induction generalizing a with
+  | ind b hb =>
+    obtain rfl|h := Nat.eq_zero_or_pos b
+    · simp
+    have z := congrArg (fun n : Nat => n / 2) nd
+    change (a &&& b)/2=0 at z
+    rw [Nat.and_div_two] at z
+    have e := hb h (a := a/2) z
+    have d : ¬ (a%2 = 1 ∧ b%2 = 1) := by rw [← Nat.and_mod_two_eq_one,nd];decide
+    have m : (a ||| b)%2 = a%2 + b%2 := by
+      rw [Nat.or_mod_two]
+      obtain ha|ha := Nat.mod_two_eq_zero_or_one a <;>
+        obtain hb|hb := Nat.mod_two_eq_zero_or_one b <;> simp_all
+    have u := Nat.mod_add_div (a ||| b) 2
+    rw [m,Nat.or_div_two,e] at u
+    omega
+-- Moving the low c bits up one cell leaves c empty bits below every high part.
+-- The final shift closes the gaps without a carry between neighboring cells.
+def turn (x m c : Nat) :=
+  Nat.shiftRight (Nat.add (Nat.mul 18446744073709551615 (Nat.land x m)) x) c
+def fast (x r : Nat) :=
+  let c := Nat.sub 64 (Nat.mod r 64)
+  turn x (tiled c) c
+theorem rotate (x r : Nat) (h : clean x) : fast x r = rol x r := by
+  let b := r%64
+  let c := 64-b
+  have small : b < 64 := Nat.mod_lt r (by decide)
+  let lo := x &&& mask c
+  let hi := (x >>> c) &&& mask b
+  have lit (i : Nat) : lo.testBit i = (x.testBit i && decide (i % 64 < c)) := by
+    rw [show lo = x &&& mask c from rfl,Nat.testBit_and,rawmask c i (by omega)]
+    by_cases t : i<524288
+    · simp [t]
+    · simp [high_zero h (Nat.le_of_not_lt t)]
+  have hit (i : Nat) : hi.testBit i = (x.testBit (i+c) && decide (i%64 < b)) := by
+    dsimp only [hi]
+    rw [Nat.testBit_and,Nat.testBit_shiftRight,rawmask b i (by omega)]
+    by_cases t : i<524288
+    · simp [t,Nat.add_comm i c]
+    · rw [high_zero h (by omega),high_zero h (by omega)];rfl
+  have upper (i : Nat) : (hi <<< c).testBit i = (x.testBit i && decide (c ≤ i%64)) := by
+    rw [Nat.testBit_shiftLeft,hit]
+    by_cases t : c ≤ i
+    · rw [Nat.sub_add_cancel t,decide_eq_true t, Bool.true_and]
+      simp only [show (i-c)%64 < b ↔ c ≤ i%64 by omega]
+    · simp [t,show ¬ c ≤ i%64 by omega]
+  have eq : x = lo + (hi <<< c) := by
+    rw [← separate]
+    · apply Nat.eq_of_testBit_eq
+      intro i
+      rw [Nat.testBit_or,lit,upper]
+      by_cases q : i%64 < c <;> simp [q, Nat.not_le,← Nat.not_lt]
+    · apply Nat.eq_of_testBit_eq
+      intro i
+      rw [Nat.testBit_and,lit,upper,Nat.zero_testBit]
+      by_cases q : i%64 < c <;> simp [q,Nat.not_le,← Nat.not_lt]
+  have dis : (lo <<< b) &&& hi = 0 := by
+    apply Nat.eq_of_testBit_eq
+    intro i
+    rw [Nat.testBit_and,Nat.testBit_shiftLeft,lit,hit,Nat.zero_testBit]
+    by_cases q : i % 64 < b
+    · by_cases w : b ≤ i
+      · simp only [decide_eq_false (show ¬ (i-b)%64 < c by omega),Bool.and_false,Bool.false_and]
+      · rw [decide_eq_false w];rfl
+    · simp [q]
+  have ev : ((lo <<< b)+hi) <<< c = x + lo*18446744073709551615 := by
+    rw [Nat.shiftLeft_eq,Nat.add_mul,Nat.shiftLeft_eq,Nat.mul_assoc,← Nat.pow_add,
+      show b+c=64 by omega]
+    rw [Nat.shiftLeft_eq] at eq
+    omega
+  have un (v : Nat) : (v <<< c) >>> c = v := by
+    rw [Nat.shiftLeft_eq,Nat.shiftRight_eq_div_pow,Nat.mul_div_cancel _ (Nat.two_pow_pos _)]
+  change Nat.shiftRight (18446744073709551615*(x &&& tiled c) + x) c = (lo <<< b) ||| hi
+  rw [tiled_ok c (by omega),separate _ _ dis,Nat.mul_comm 18446744073709551615,Nat.add_comm _ x]
+  exact (congrArg (fun n : Nat => n >>> c) ev.symm).trans (un _)
 theorem clean_x {x y : Nat} (hx : clean x) (hy : clean y) : clean (Nat.xor x y) := by
   intro i h; exact (Nat.testBit_xor x y i).trans (by rw [hx i h,hy i h]; rfl)
 theorem clean_o {x y : Nat} (hx : clean x) (hy : clean y) : clean (Nat.lor x y) := by
@@ -2519,51 +2498,31 @@ theorem clean_lt {x : Nat} (hx : x < 2^524288) : clean x := by
   intro i h
   rw [full,decide_eq_false_iff_not] at h
   exact Nat.testBit_lt_two_pow (hx.trans_le (Nat.pow_le_pow_right (by decide : 0<2) (Nat.le_of_not_lt h)))
-theorem clean_fields (f : Nat → Nat) (b : ∀ i,f i<2^8192) (k i : Nat)
-    (h : 8192*k ≤ i) : (fields f 8192 k).testBit i = false := by
-  induction k generalizing f i with
-  | zero => simp [fields]
-  | succ k ih =>
-    have hl : 8192 ≤ i := by omega
-    have hz := Nat.testBit_lt_two_pow ((b 0).trans_le (Nat.pow_le_pow_right (by decide : 0<2) hl))
-    rw [fields,Nat.testBit_or,hz,Nat.testBit_shiftLeft]
-    simp only [ih (fun j => f (j+1)) (fun j => b (j+1)) (i-8192) (by omega),Bool.and_false,Bool.or_self]
-theorem clean_broad (a : Nat) : clean (broadcast a) := by
-  intro i h
-  rw [full,decide_eq_false_iff_not] at h
-  simp only [broadcast,Balanced.subtree_ok,Balanced.rangeF,Nat.zero_add]
-  apply clean_fields _ _ _ _ (Nat.le_of_not_lt h)
-  intro j; unfold broad
-  split
-  · exact stripe_lt
-  · exact Nat.two_pow_pos _
-theorem clean_seed (t : Nat) : clean (fastSeed t) :=
-  clean_o (clean_lt (by decide +kernel : fastLow < 2^524288)) (clean_broad _)
 
-def slim (x r : Nat) :=
-  let d := 8192*(r%64)
-  let c := 524288-d
-  if r=0 then x else Nat.lor (Nat.shiftLeft (Nat.land x (Nat.sub (Nat.shiftLeft 1 c) 1)) d) (Nat.shiftRight x c)
-
-theorem slim_eq {x : Nat} (r : Nat) (h : clean x) : slim x r = rol x r := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  have hv (j : Nat) (hj : 524288≤j) : x.testBit j=false :=
-    h j ((full j).trans (decide_eq_false (Nat.not_lt.mpr hj)))
-  by_cases z : r=0
-  · rw [rol_all,z]
-    simp only [slim,ite_true,Nat.zero_mod,Nat.mul_zero,Nat.not_lt_zero,ite_false,Nat.sub_zero]
-    by_cases hi : i < 524288
-    · rw [decide_eq_true hi]; rfl
-    · rw [hv i (by omega),Bool.and_false]
-  · have e : slim x r = ((x &&& ((1 <<< (524288-8192*(r%64)))-1)) <<< (8192*(r%64))) ||| (x >>> (524288-8192*(r%64))) := by
-      simp only [slim,z,ite_false];rfl
-    simp only [e,rol,Nat.testBit_or,Nat.testBit_shiftRight,
-      Nat.testBit_and,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one]
-    by_cases sm : i < 8192*(r%64)
-    · rw [decide_eq_true sm,Bool.and_true]
-    · rw [hv _ (by omega),Bool.false_and]
-
+theorem clean_r {x r : Nat} : clean (rol x r) := short x r
+theorem clean_broad {x : Nat} (h : x < 2^64) : clean (broadcast x) := by
+  intro i u
+  rw [full,decide_eq_false_iff_not] at u
+  rw [broadcast,spread_eq]
+  exact high _ (fun _ => h) _ _ (Nat.le_of_not_lt u)
+theorem clean_seed (t : Nat) : clean (first t) := by
+  have l : (t%8192) <<< 13 < 2^64 := by
+    rw [Nat.shiftLeft_eq]
+    have := Nat.mod_lt t (by decide : 0<8192)
+    omega
+  exact clean_o (clean_lt (by decide +kernel : WireGrid.low < 2^524288)) (clean_broad l)
+def spin (x r : Nat) := if r=0 then x else fast x r
+theorem spin_eq {x : Nat} (r : Nat) (h : clean x) : spin x r = rol x r := by
+  by_cases z : r = 0
+  · subst r
+    simp only [spin,ite_true]
+    apply Nat.eq_of_testBit_eq
+    intro i
+    rw [turnBit]
+    by_cases b : i < 524288
+    · simp [b]
+    · simp [b,high_zero h (Nat.le_of_not_lt b)]
+  · simp only [spin,z,ite_false,rotate x r h]
 def tight (g : Vec) := clean g.1 ∧
   clean g.2.1 ∧
   clean g.2.2.1 ∧
@@ -2589,76 +2548,21 @@ def tight (g : Vec) := clean g.1 ∧
   clean g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 ∧
   clean g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 ∧
   clean g.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-theorem tight0 (t : Nat) : tight (tint (fastStart t)) := by
+
+theorem tight0 (t : Nat) : tight (tint (Dense.start t)) := by
   have hs := clean_seed t
-  have hp : clean (stripe <<< 8192) := clean_lt (by decide +kernel)
-  simp only [tight,tint,fastStart,flip,ite_true,ite_false,Bool.false_eq_true]
-  exact ⟨clean_x clean_1 hs, clean_x clean_1 hp, clean_x clean_1 clean_z, clean_z, clean_z, clean_x clean_1 clean_z, clean_z, clean_z, clean_x clean_1 clean_z, clean_z, clean_x clean_1 clean_z, clean_z, clean_z, clean_z, clean_z, clean_z, clean_z, clean_z, clean_x clean_1 clean_z, clean_x clean_1 clean_z, clean_z, clean_x clean_1 clean_z, clean_x clean_1 clean_z, clean_z, clean_z⟩
+  have hp : clean (broadcast 2) := clean_broad (by decide)
+  simp only [tight,tint,Dense.start,Tint.flip,ite_true,ite_false,Bool.false_eq_true]
+  repeat' first | apply And.intro | exact hs | exact hp | exact clean_1 | exact clean_z | apply clean_x
 
-end Tint
-end
-
--- FlowCore
-section
-set_option Elab.async false
-set_option maxHeartbeats 2000000
-set_option maxRecDepth 131072
-set_option linter.all false
-namespace Flow
-open Dense ParallelStream Tint
-open WireGrid (rol)
-local infixl:33 " +++ " => Nat.xor
-theorem clean_r (a r : Nat) : clean (rol a r) := short a r
-abbrev K (α : Type) := Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → α
-def send {α : Type} (v : Vec) (f : K α) := f (v.1) (v.2.1) (v.2.2.1) (v.2.2.2.1) (v.2.2.2.2.1) (v.2.2.2.2.2.1) (v.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)
-def finish : K (List Nat) := fun g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11 g12 g13 g14 g15 g16 g17 g18 g19 g20 g21 g22 g23 g24 => Brisk.squash (tint (g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g20, g21, g22, g23, g24))
-def advance {α : Type} (rc : Nat) (f : K α) : K α := fun g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11 g12 g13 g14 g15 g16 g17 g18 g19 g20 g21 g22 g23 g24 =>
-  let c0 := g0 +++ g5 +++ g10 +++ g15 +++ g20
-  let c1 := g1 +++ g6 +++ g11 +++ g16 +++ g21
-  let c2 := g2 +++ g7 +++ g12 +++ g17 +++ g22
-  let c3 := g3 +++ g8 +++ g13 +++ g18 +++ g23
-  let c4 := g4 +++ g9 +++ g14 +++ g19 +++ g24
-  let d0 := c4 +++ (Nat.lor (Nat.shiftLeft (Nat.land c1 (Nat.sub (Nat.shiftLeft 1 516096) 1)) 8192) (Nat.shiftRight c1 516096))
-  let d1 := c0 +++ (Nat.lor (Nat.shiftLeft (Nat.land c2 (Nat.sub (Nat.shiftLeft 1 516096) 1)) 8192) (Nat.shiftRight c2 516096))
-  let d2 := c1 +++ (Nat.lor (Nat.shiftLeft (Nat.land c3 (Nat.sub (Nat.shiftLeft 1 516096) 1)) 8192) (Nat.shiftRight c3 516096))
-  let d3 := c2 +++ (Nat.lor (Nat.shiftLeft (Nat.land c4 (Nat.sub (Nat.shiftLeft 1 516096) 1)) 8192) (Nat.shiftRight c4 516096))
-  let d4 := c3 +++ (Nat.lor (Nat.shiftLeft (Nat.land c0 (Nat.sub (Nat.shiftLeft 1 516096) 1)) 8192) (Nat.shiftRight c0 516096))
-  let s0 := (g0 +++ d0)
-  let s1 := (Nat.lor (Nat.shiftLeft (Nat.land (g6 +++ d1) (Nat.sub (Nat.shiftLeft 1 163840) 1)) 360448) (Nat.shiftRight (g6 +++ d1) 163840))
-  let s2 := (Nat.lor (Nat.shiftLeft (Nat.land (g12 +++ d2) (Nat.sub (Nat.shiftLeft 1 172032) 1)) 352256) (Nat.shiftRight (g12 +++ d2) 172032))
-  let s3 := (Nat.lor (Nat.shiftLeft (Nat.land (g18 +++ d3) (Nat.sub (Nat.shiftLeft 1 352256) 1)) 172032) (Nat.shiftRight (g18 +++ d3) 352256))
-  let s4 := (Nat.lor (Nat.shiftLeft (Nat.land (g24 +++ d4) (Nat.sub (Nat.shiftLeft 1 409600) 1)) 114688) (Nat.shiftRight (g24 +++ d4) 409600))
-  let s5 := (Nat.lor (Nat.shiftLeft (Nat.land (g3 +++ d3) (Nat.sub (Nat.shiftLeft 1 294912) 1)) 229376) (Nat.shiftRight (g3 +++ d3) 294912))
-  let s6 := (Nat.lor (Nat.shiftLeft (Nat.land (g9 +++ d4) (Nat.sub (Nat.shiftLeft 1 360448) 1)) 163840) (Nat.shiftRight (g9 +++ d4) 360448))
-  let s7 := (Nat.lor (Nat.shiftLeft (Nat.land (g10 +++ d0) (Nat.sub (Nat.shiftLeft 1 499712) 1)) 24576) (Nat.shiftRight (g10 +++ d0) 499712))
-  let s8 := (Nat.lor (Nat.shiftLeft (Nat.land (g16 +++ d1) (Nat.sub (Nat.shiftLeft 1 155648) 1)) 368640) (Nat.shiftRight (g16 +++ d1) 155648))
-  let s9 := (Nat.lor (Nat.shiftLeft (Nat.land (g22 +++ d2) (Nat.sub (Nat.shiftLeft 1 24576) 1)) 499712) (Nat.shiftRight (g22 +++ d2) 24576))
-  let s10 := (Nat.lor (Nat.shiftLeft (Nat.land (g1 +++ d1) (Nat.sub (Nat.shiftLeft 1 516096) 1)) 8192) (Nat.shiftRight (g1 +++ d1) 516096))
-  let s11 := (Nat.lor (Nat.shiftLeft (Nat.land (g7 +++ d2) (Nat.sub (Nat.shiftLeft 1 475136) 1)) 49152) (Nat.shiftRight (g7 +++ d2) 475136))
-  let s12 := (Nat.lor (Nat.shiftLeft (Nat.land (g13 +++ d3) (Nat.sub (Nat.shiftLeft 1 319488) 1)) 204800) (Nat.shiftRight (g13 +++ d3) 319488))
-  let s13 := (Nat.lor (Nat.shiftLeft (Nat.land (g19 +++ d4) (Nat.sub (Nat.shiftLeft 1 458752) 1)) 65536) (Nat.shiftRight (g19 +++ d4) 458752))
-  let s14 := (Nat.lor (Nat.shiftLeft (Nat.land (g20 +++ d0) (Nat.sub (Nat.shiftLeft 1 376832) 1)) 147456) (Nat.shiftRight (g20 +++ d0) 376832))
-  let s15 := (Nat.lor (Nat.shiftLeft (Nat.land (g4 +++ d4) (Nat.sub (Nat.shiftLeft 1 303104) 1)) 221184) (Nat.shiftRight (g4 +++ d4) 303104))
-  let s16 := (Nat.lor (Nat.shiftLeft (Nat.land (g5 +++ d0) (Nat.sub (Nat.shiftLeft 1 229376) 1)) 294912) (Nat.shiftRight (g5 +++ d0) 229376))
-  let s17 := (Nat.lor (Nat.shiftLeft (Nat.land (g11 +++ d1) (Nat.sub (Nat.shiftLeft 1 442368) 1)) 81920) (Nat.shiftRight (g11 +++ d1) 442368))
-  let s18 := (Nat.lor (Nat.shiftLeft (Nat.land (g17 +++ d2) (Nat.sub (Nat.shiftLeft 1 401408) 1)) 122880) (Nat.shiftRight (g17 +++ d2) 401408))
-  let s19 := (Nat.lor (Nat.shiftLeft (Nat.land (g23 +++ d3) (Nat.sub (Nat.shiftLeft 1 65536) 1)) 458752) (Nat.shiftRight (g23 +++ d3) 65536))
-  let s20 := (Nat.lor (Nat.shiftLeft (Nat.land (g2 +++ d2) (Nat.sub (Nat.shiftLeft 1 16384) 1)) 507904) (Nat.shiftRight (g2 +++ d2) 16384))
-  let s21 := (Nat.lor (Nat.shiftLeft (Nat.land (g8 +++ d3) (Nat.sub (Nat.shiftLeft 1 73728) 1)) 450560) (Nat.shiftRight (g8 +++ d3) 73728))
-  let s22 := (Nat.lor (Nat.shiftLeft (Nat.land (g14 +++ d4) (Nat.sub (Nat.shiftLeft 1 204800) 1)) 319488) (Nat.shiftRight (g14 +++ d4) 204800))
-  let s23 := (Nat.lor (Nat.shiftLeft (Nat.land (g15 +++ d0) (Nat.sub (Nat.shiftLeft 1 188416) 1)) 335872) (Nat.shiftRight (g15 +++ d0) 188416))
-  let s24 := (Nat.lor (Nat.shiftLeft (Nat.land (g21 +++ d1) (Nat.sub (Nat.shiftLeft 1 507904) 1)) 16384) (Nat.shiftRight (g21 +++ d1) 507904))
-  f (s0 +++ (Nat.land s1 s2) +++ rc) (s1 +++ (Nat.land (Nat.xor ones s2) s3)) (s2 +++ (Nat.lor s3 s4)) (s3 +++ (Nat.land s4 s0)) (s4 +++ (Nat.lor s0 s1)) (s5 +++ (Nat.land s6 s7)) (s6 +++ (Nat.lor s7 s8)) (s7 +++ (Nat.land s8 (Nat.xor ones s9))) (s8 +++ (Nat.land s9 (Nat.xor ones s5))) (s9 +++ (Nat.lor (Nat.xor ones s5) s6)) (s10 +++ (Nat.lor s11 s12)) (s11 +++ (Nat.land s12 s13)) (s12 +++ (Nat.lor s13 s14)) (s13 +++ (Nat.land s14 s10)) (s14 +++ (Nat.lor s10 (Nat.xor ones s11))) (s15 +++ (Nat.lor s16 s17)) (s16 +++ (Nat.land s17 s18)) (s17 +++ (Nat.lor s18 s19)) (s18 +++ (Nat.lor (Nat.xor ones s19) s15)) (s19 +++ (Nat.land s15 s16)) (s20 +++ (Nat.lor s21 s22)) (s21 +++ (Nat.lor (Nat.xor ones s22) s23)) (s22 +++ (Nat.land s23 s24)) (s23 +++ (Nat.lor s24 s20)) (s24 +++ (Nat.land s20 s21))
-def collect : K Vec := fun g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11 g12 g13 g14 g15 g16 g17 g18 g19 g20 g21 g22 g23 g24 => (g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g20, g21, g22, g23, g24)
-def jobs (g : Vec) (rc : Nat) : Vec := send g (advance rc collect)
-theorem handoff (v : Vec) (rc : Nat) (f : K (List Nat)) :
-    send v (advance rc f) = send (jobs v rc) f := by rfl
-theorem matchFold (v : Vec) (l : List Nat) :
-    send v (l.foldr advance finish) = Brisk.squash (tint (l.foldl jobs v)) := by
-  induction l generalizing v with
-  | nil => rfl
-  | cons rc rs ih =>
-    rw [List.foldr_cons,List.foldl_cons,handoff,ih]
+theorem turn_eq {x : Nat} (v c : Nat) (hc : 0<c ∧ c≤64)
+    (hv : v = (1 <<< c) - 1) (hx : clean x) : turn x (filled v) c = rol x (64-c) := by
+  subst v
+  have e := rotate x (64-c) hx
+  unfold fast at e
+  change turn x (tiled (64 - ((64-c)%64))) (64 - ((64-c)%64)) = _ at e
+  rw [Nat.mod_eq_of_lt (by omega : 64-c<64),show 64-(64-c)=c by omega] at e
+  exact e
 def sweep (g : Vec) (rc : Nat) : Vec :=
   let g0 := (g.1)
   let g1 := (g.2.1)
@@ -2690,42 +2594,42 @@ def sweep (g : Vec) (rc : Nat) : Vec :=
   let c2 := g2 +++ g7 +++ g12 +++ g17 +++ g22
   let c3 := g3 +++ g8 +++ g13 +++ g18 +++ g23
   let c4 := g4 +++ g9 +++ g14 +++ g19 +++ g24
-  let d0 := c4 +++ slim c1 1
-  let d1 := c0 +++ slim c2 1
-  let d2 := c1 +++ slim c3 1
-  let d3 := c2 +++ slim c4 1
-  let d4 := c3 +++ slim c0 1
-  let s0 := slim (g0 +++ d0) 0
-  let s1 := slim (g6 +++ d1) 44
-  let s2 := slim (g12 +++ d2) 43
-  let s3 := slim (g18 +++ d3) 21
-  let s4 := slim (g24 +++ d4) 14
-  let s5 := slim (g3 +++ d3) 28
-  let s6 := slim (g9 +++ d4) 20
-  let s7 := slim (g10 +++ d0) 3
-  let s8 := slim (g16 +++ d1) 45
-  let s9 := slim (g22 +++ d2) 61
-  let s10 := slim (g1 +++ d1) 1
-  let s11 := slim (g7 +++ d2) 6
-  let s12 := slim (g13 +++ d3) 25
-  let s13 := slim (g19 +++ d4) 8
-  let s14 := slim (g20 +++ d0) 18
-  let s15 := slim (g4 +++ d4) 27
-  let s16 := slim (g5 +++ d0) 36
-  let s17 := slim (g11 +++ d1) 10
-  let s18 := slim (g17 +++ d2) 15
-  let s19 := slim (g23 +++ d3) 56
-  let s20 := slim (g2 +++ d2) 62
-  let s21 := slim (g8 +++ d3) 55
-  let s22 := slim (g14 +++ d4) 39
-  let s23 := slim (g15 +++ d0) 41
-  let s24 := slim (g21 +++ d1) 2
-  let i2 := Nat.xor ones s2
-  let i5 := Nat.xor ones s5
-  let i9 := Nat.xor ones s9
-  let i11 := Nat.xor ones s11
-  let i19 := Nat.xor ones s19
-  let i22 := Nat.xor ones s22
+  let d0 := c4 +++ turn c1 (filled 9223372036854775807) 63
+  let d1 := c0 +++ turn c2 (filled 9223372036854775807) 63
+  let d2 := c1 +++ turn c3 (filled 9223372036854775807) 63
+  let d3 := c2 +++ turn c4 (filled 9223372036854775807) 63
+  let d4 := c3 +++ turn c0 (filled 9223372036854775807) 63
+  let s0 := spin (g0 +++ d0) 0
+  let s1 := turn (g6 +++ d1) (filled 1048575) 20
+  let s2 := turn (g12 +++ d2) (filled 2097151) 21
+  let s3 := turn (g18 +++ d3) (filled 8796093022207) 43
+  let s4 := turn (g24 +++ d4) (filled 1125899906842623) 50
+  let s5 := turn (g3 +++ d3) (filled 68719476735) 36
+  let s6 := turn (g9 +++ d4) (filled 17592186044415) 44
+  let s7 := turn (g10 +++ d0) (filled 2305843009213693951) 61
+  let s8 := turn (g16 +++ d1) (filled 524287) 19
+  let s9 := turn (g22 +++ d2) (filled 7) 3
+  let s10 := turn (g1 +++ d1) (filled 9223372036854775807) 63
+  let s11 := turn (g7 +++ d2) (filled 288230376151711743) 58
+  let s12 := turn (g13 +++ d3) (filled 549755813887) 39
+  let s13 := turn (g19 +++ d4) (filled 72057594037927935) 56
+  let s14 := turn (g20 +++ d0) (filled 70368744177663) 46
+  let s15 := turn (g4 +++ d4) (filled 137438953471) 37
+  let s16 := turn (g5 +++ d0) (filled 268435455) 28
+  let s17 := turn (g11 +++ d1) (filled 18014398509481983) 54
+  let s18 := turn (g17 +++ d2) (filled 562949953421311) 49
+  let s19 := turn (g23 +++ d3) (filled 255) 8
+  let s20 := turn (g2 +++ d2) (filled 3) 2
+  let s21 := turn (g8 +++ d3) (filled 511) 9
+  let s22 := turn (g14 +++ d4) (filled 33554431) 25
+  let s23 := turn (g15 +++ d0) (filled 8388607) 23
+  let s24 := turn (g21 +++ d1) (filled 4611686018427387903) 62
+  let i2 := Nat.xor s2 ones
+  let i5 := Nat.xor s5 ones
+  let i9 := Nat.xor s9 ones
+  let i11 := Nat.xor s11 ones
+  let i19 := Nat.xor s19 ones
+  let i22 := Nat.xor s22 ones
   let v0 := s0 +++ (Nat.land s1 s2) +++ rc
   let v1 := s1 +++ (Nat.land i2 s3)
   let v2 := s2 +++ (Nat.lor s3 s4)
@@ -2753,38 +2657,116 @@ def sweep (g : Vec) (rc : Nat) : Vec :=
   let v24 := s24 +++ (Nat.land s20 s21)
   (v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24)
 
+end Turbo
+end
 
-theorem mask1 (a : Nat) : slim a 1 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 516096) 1)) 8192) (Nat.shiftRight a 516096)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask0 (a : Nat) : slim a 0 = a := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask44 (a : Nat) : slim a 44 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 163840) 1)) 360448) (Nat.shiftRight a 163840)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask43 (a : Nat) : slim a 43 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 172032) 1)) 352256) (Nat.shiftRight a 172032)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask21 (a : Nat) : slim a 21 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 352256) 1)) 172032) (Nat.shiftRight a 352256)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask14 (a : Nat) : slim a 14 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 409600) 1)) 114688) (Nat.shiftRight a 409600)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask28 (a : Nat) : slim a 28 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 294912) 1)) 229376) (Nat.shiftRight a 294912)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask20 (a : Nat) : slim a 20 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 360448) 1)) 163840) (Nat.shiftRight a 360448)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask3 (a : Nat) : slim a 3 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 499712) 1)) 24576) (Nat.shiftRight a 499712)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask45 (a : Nat) : slim a 45 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 155648) 1)) 368640) (Nat.shiftRight a 155648)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask61 (a : Nat) : slim a 61 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 24576) 1)) 499712) (Nat.shiftRight a 24576)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask6 (a : Nat) : slim a 6 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 475136) 1)) 49152) (Nat.shiftRight a 475136)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask25 (a : Nat) : slim a 25 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 319488) 1)) 204800) (Nat.shiftRight a 319488)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask8 (a : Nat) : slim a 8 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 458752) 1)) 65536) (Nat.shiftRight a 458752)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask18 (a : Nat) : slim a 18 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 376832) 1)) 147456) (Nat.shiftRight a 376832)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask27 (a : Nat) : slim a 27 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 303104) 1)) 221184) (Nat.shiftRight a 303104)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask36 (a : Nat) : slim a 36 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 229376) 1)) 294912) (Nat.shiftRight a 229376)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask10 (a : Nat) : slim a 10 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 442368) 1)) 81920) (Nat.shiftRight a 442368)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask15 (a : Nat) : slim a 15 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 401408) 1)) 122880) (Nat.shiftRight a 401408)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask56 (a : Nat) : slim a 56 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 65536) 1)) 458752) (Nat.shiftRight a 65536)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask62 (a : Nat) : slim a 62 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 16384) 1)) 507904) (Nat.shiftRight a 16384)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask55 (a : Nat) : slim a 55 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 73728) 1)) 450560) (Nat.shiftRight a 73728)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask39 (a : Nat) : slim a 39 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 204800) 1)) 319488) (Nat.shiftRight a 204800)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask41 (a : Nat) : slim a 41 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 188416) 1)) 335872) (Nat.shiftRight a 188416)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem mask2 (a : Nat) : slim a 2 = (Nat.lor (Nat.shiftLeft (Nat.land a (Nat.sub (Nat.shiftLeft 1 507904) 1)) 16384) (Nat.shiftRight a 507904)) := by simp only [slim]; try (split <;> first | rfl | contradiction)
-theorem job_eq (g : Vec) (rc : Nat) : jobs g rc = sweep g rc := by
-  simp only [sweep,jobs,send,advance,collect,mask1,mask0,mask44,mask43,mask21,mask14,mask28,mask20,mask3,mask45,mask61,mask6,mask25,mask8,mask18,mask27,mask36,mask10,mask15,mask56,mask62,mask55,mask39,mask41,mask2]
+-- Travel
+section
+set_option maxRecDepth 131072
+set_option exponentiation.threshold 16384
+namespace Travel
+open WireGrid Dense ParallelStream Tint Tile Turbo
+local infixl:33 " +++ " => Nat.xor
+
+abbrev K (α : Type) := Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → α
+def send {α : Type} (v : Vec) (f : K α) := f (v.1) (v.2.1) (v.2.2.1) (v.2.2.2.1) (v.2.2.2.2.1) (v.2.2.2.2.2.1) (v.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (v.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)
+def finish : K (List Nat) := fun g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11 g12 g13 g14 g15 g16 g17 g18 g19 g20 g21 g22 g23 g24 => Brisk.squash (tint (g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g20, g21, g22, g23, g24))
+-- The concrete masks and distances below are checked against the general round in intact.
+def advance {α : Type} (rc : Nat) (f : K α) : K α := fun g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11 g12 g13 g14 g15 g16 g17 g18 g19 g20 g21 g22 g23 g24 =>
+  let c0 := g0 +++ g5 +++ g10 +++ g15 +++ g20
+  let c1 := g1 +++ g6 +++ g11 +++ g16 +++ g21
+  let c2 := g2 +++ g7 +++ g12 +++ g17 +++ g22
+  let c3 := g3 +++ g8 +++ g13 +++ g18 +++ g23
+  let c4 := g4 +++ g9 +++ g14 +++ g19 +++ g24
+  let d0 := c4 +++ turn c1 (filled 9223372036854775807) 63
+  let d1 := c0 +++ turn c2 (filled 9223372036854775807) 63
+  let d2 := c1 +++ turn c3 (filled 9223372036854775807) 63
+  let d3 := c2 +++ turn c4 (filled 9223372036854775807) 63
+  let d4 := c3 +++ turn c0 (filled 9223372036854775807) 63
+  let s0 := g0 +++ d0
+  let s1 := turn (g6 +++ d1) (filled 1048575) 20
+  let s2 := turn (g12 +++ d2) (filled 2097151) 21
+  let s3 := turn (g18 +++ d3) (filled 8796093022207) 43
+  let s4 := turn (g24 +++ d4) (filled 1125899906842623) 50
+  let s5 := turn (g3 +++ d3) (filled 68719476735) 36
+  let s6 := turn (g9 +++ d4) (filled 17592186044415) 44
+  let s7 := turn (g10 +++ d0) (filled 2305843009213693951) 61
+  let s8 := turn (g16 +++ d1) (filled 524287) 19
+  let s9 := turn (g22 +++ d2) (filled 7) 3
+  let s10 := turn (g1 +++ d1) (filled 9223372036854775807) 63
+  let s11 := turn (g7 +++ d2) (filled 288230376151711743) 58
+  let s12 := turn (g13 +++ d3) (filled 549755813887) 39
+  let s13 := turn (g19 +++ d4) (filled 72057594037927935) 56
+  let s14 := turn (g20 +++ d0) (filled 70368744177663) 46
+  let s15 := turn (g4 +++ d4) (filled 137438953471) 37
+  let s16 := turn (g5 +++ d0) (filled 268435455) 28
+  let s17 := turn (g11 +++ d1) (filled 18014398509481983) 54
+  let s18 := turn (g17 +++ d2) (filled 562949953421311) 49
+  let s19 := turn (g23 +++ d3) (filled 255) 8
+  let s20 := turn (g2 +++ d2) (filled 3) 2
+  let s21 := turn (g8 +++ d3) (filled 511) 9
+  let s22 := turn (g14 +++ d4) (filled 33554431) 25
+  let s23 := turn (g15 +++ d0) (filled 8388607) 23
+  let s24 := turn (g21 +++ d1) (filled 4611686018427387903) 62
+  f (s0 +++ (Nat.land s1 s2) +++ rc) (s1 +++ (Nat.land (Nat.xor s2 ones) s3)) (s2 +++ (Nat.lor s3 s4)) (s3 +++ (Nat.land s4 s0)) (s4 +++ (Nat.lor s0 s1)) (s5 +++ (Nat.land s6 s7)) (s6 +++ (Nat.lor s7 s8)) (s7 +++ (Nat.land s8 (Nat.xor s9 ones))) (s8 +++ (Nat.land s9 (Nat.xor s5 ones))) (s9 +++ (Nat.lor (Nat.xor s5 ones) s6)) (s10 +++ (Nat.lor s11 s12)) (s11 +++ (Nat.land s12 s13)) (s12 +++ (Nat.lor s13 s14)) (s13 +++ (Nat.land s14 s10)) (s14 +++ (Nat.lor s10 (Nat.xor s11 ones))) (s15 +++ (Nat.lor s16 s17)) (s16 +++ (Nat.land s17 s18)) (s17 +++ (Nat.lor s18 s19)) (s18 +++ (Nat.lor (Nat.xor s19 ones) s15)) (s19 +++ (Nat.land s15 s16)) (s20 +++ (Nat.lor s21 s22)) (s21 +++ (Nat.lor (Nat.xor s22 ones) s23)) (s22 +++ (Nat.land s23 s24)) (s23 +++ (Nat.lor s24 s20)) (s24 +++ (Nat.land s20 s21))
+def collect : K Vec := fun g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11 g12 g13 g14 g15 g16 g17 g18 g19 g20 g21 g22 g23 g24 => (g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g20, g21, g22, g23, g24)
+def jobs (g : Vec) (rc : Nat) : Vec := send g (advance rc collect)
+theorem handoff (v : Vec) (rc : Nat) (f : K (List Nat)) :
+    send v (advance rc f) = send (jobs v rc) f := by rfl
+theorem matchFold (v : Vec) (l : List Nat) :
+    send v (l.foldr advance finish) = Brisk.squash (tint (l.foldl jobs v)) := by
+  induction l generalizing v with
+  | nil => rfl
+  | cons rc rs ih =>
+    rw [List.foldr_cons,List.foldl_cons,handoff,ih]
+def r0 := filled 18446744073709551614
+def r1 := filled 18446744073709518717
+def r2 := filled 9223372036854742901
+def r3 := filled 9223372034707259391
+def r4 := filled 18446744073709518708
+def r5 := filled 18446744071562067966
+def r6 := filled 9223372034707259262
+def r7 := filled 9223372036854743030
+def r8 := filled 18446744073709551477
+def r9 := filled 18446744073709551479
+def r10 := filled 18446744071562035190
+def r11 := filled 18446744071562067957
+def r12 := filled 18446744071562035060
+def r13 := filled 9223372036854775668
+def r14 := filled 9223372036854742902
+def r15 := filled 9223372036854743036
+def r16 := filled 9223372036854743037
+def r17 := filled 9223372036854775679
+def r18 := filled 18446744073709518837
+def r19 := filled 9223372034707292149
+def r20 := filled 9223372034707259262
+def r21 := filled 9223372036854742911
+def r22 := filled 18446744071562067966
+def r23 := filled 9223372034707259383
+def seq := [r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20,r21,r22,r23]
+def chain := (advance r0 (advance r1 (advance r2 (advance r3 (advance r4 (advance r5 (advance r6 (advance r7 (advance r8 (advance r9 (advance r10 (advance r11 (advance r12 (advance r13 (advance r14 (advance r15 (advance r16 (advance r17 (advance r18 (advance r19 (advance r20 (advance r21 (advance r22 (advance r23 finish))))))))))))))))))))))))
+def rampStart :=
+  Nat.div (Nat.sub (Nat.add (Nat.shiftLeft 8191 524288) 1) unit64) 18446744073709551615
+theorem start_eq : rampStart = WireGrid.low := by decide +kernel
+def emit (t : Nat) := chain (Nat.xor (Nat.lor rampStart (filled ((t%8192) <<< 13))) ones) (Nat.xor (filled 2) ones) ones 0 0 ones 0 0 ones 0 ones 0 0 0 0 0 0 0 ones ones 0 ones ones 0 0
+theorem emit_eq (t : Nat) : emit t = send (tint (Dense.start t)) chain := by
+  have e : (t%8192) <<< 13 < 2^64 := by
+    rw [Nat.shiftLeft_eq]
+    have := Nat.mod_lt t (by decide : 0<8192)
+    omega
+  unfold emit
+  rw [start_eq,fill_ok _ e,fill_ok 2 (by decide)]
+  simp only [send,tint,Dense.start,Tint.flip,ite_true,ite_false,Bool.false_eq_true,Nat.zero_xor]
+  rfl
+
+theorem order : seq = Bound24.RC.map quickRC := by decide +kernel
+theorem chain_eq : chain = seq.foldr advance finish := by
+  simp only [seq,chain,List.foldr_cons,List.foldr_nil]
+theorem job_eq (g : Vec) (rc : Nat) : jobs g rc = sweep g rc := by rfl
 theorem intact {g : Vec} (hg : tight g) (rc : Nat) : jobs g rc = active g rc := by
   rw [job_eq]
   rcases hg with ⟨h0,h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13,h14,h15,h16,h17,h18,h19,h20,h21,h22,h23,h24⟩
-  simp (disch := repeat first | assumption | apply clean_x | apply clean_r) only [sweep,active,slim_eq]
+  simp (disch := repeat first | assumption | apply clean_x | apply clean_r | decide) only [sweep,active,spin_eq,turn_eq,Nat.reduceSub]
 theorem bounded (g : Vec) (rc : Nat) (h : clean rc) : tight (active g rc) := by
   simp only [tight,active]
   repeat' first | exact h | apply And.intro | apply clean_r | exact clean_1 | apply clean_x | apply clean_o | apply clean_a
@@ -2805,130 +2787,56 @@ theorem limit (rc : Nat) (h : lim rc) : clean rc :=
 theorem over : ∀ xs : List Nat, xs.all lim → ∀ v : Vec, tight v → xs.foldl jobs v = xs.foldl active v :=
   eqFold jobs active tight lim (fun _ h rc => intact h rc)
     (fun v b h => bounded v b (limit b h))
-end Flow
-end
 
--- FlowSeed
-section
-set_option Elab.async false
-set_option maxHeartbeats 2000000
-set_option maxRecDepth 131072
-set_option linter.all false
-set_option exponentiation.threshold 16384
-namespace Flow
-open Dense Tint WireGrid ParallelStream FullCube
-def steps (t : Nat) := fields (broad t) 8192 13 <<< 106496
-open Balanced
-theorem rangeEq {f g : Nat → Nat} (w a b n : Nat)
-    (h : ∀ i<n, f (a+i)=g (b+i)) : rangeF f w a n=rangeF g w b n := by
-  induction n generalizing a b with
-  | zero => rfl
-  | succ n ih =>
-    rw [succR,succR]
-    have e := h 0 (by omega)
-    have g' := ih (a+1) (b+1) (by
-      intro i hi
-      rw [show a+1+i=a+(i+1) by omega,show b+1+i=b+(i+1) by omega]
-      exact h (i+1) (by omega))
-    rw [g',show f a=g b from e]
-theorem wholeZero (w a n : Nat) : rangeF (fun _=>0) w a n = 0 := by
-  induction n generalizing a with
-  | zero => rfl
-  | succ n ih => simp only [succR,ih,Nat.zero_shiftLeft,Nat.zero_or]
-theorem fastSteps (t : Nat) : steps t=broadcast ((t%8192) <<< 13) := by
-  let f := broad ((t%8192) <<< 13)
-  have eq (i : Nat) : f i=(if 13≤ i ∧ i<26 then broad t (i-13) else 0) := by
-    unfold f broad
-    change (if ((t%2^13) <<< 13).testBit i then stripe else 0)=_
-    rw [Nat.testBit_shiftLeft,Nat.testBit_mod_two_pow]
-    by_cases lo : 13≤ i
-    · simp [lo,show i-13<13 ↔ i<26 by omega];split <;> simp_all
-    · simp [lo]
-  have e0 : rangeF f 8192 0 13=0 := by
-    apply Eq.trans _ (wholeZero 8192 0 13);apply rangeEq;intro i hi;rw [eq];simp [show ¬ 13 ≤ i by omega]
-  have e1 : rangeF f 8192 13 13=rangeF (broad t) 8192 0 13 := by
-    apply rangeEq;intro i hi;rw [eq];simp [show 13+i<26 by omega]
-  have e2 : rangeF f 8192 26 38=0 := by
-    apply Eq.trans _ (wholeZero 8192 26 38);apply rangeEq;intro i hi;rw [eq];simp [show ¬26+i<26 by omega]
-  rw [broadcast,subtree_ok]
-  change steps t=rangeF f 8192 0 (13+(13+38))
-  rw [appendR,appendR _ _ _ 13 38,e0]
-  change steps t = 0 ||| ((rangeF f 8192 13 13 ||| (rangeF f 8192 26 38 <<< 106496)) <<< 106496)
-  rw [e2,e1,Nat.zero_shiftLeft,Nat.or_zero,Nat.zero_or]
-  have hh : rangeF (broad t) 8192 0 13=fields (broad t) 8192 13 := by
-    unfold rangeF
-    rw [show (fun i => broad t (0+i))=broad t by funext i; rw [Nat.zero_add]]
-  exact congrArg (fun u : Nat => u <<< 106496) hh.symm
-def startFrom (t : Nat) : Vec :=
-  ((Nat.lor fastLow (steps t)), Nat.shiftLeft stripe 8192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-theorem startFrom_eq (t : Nat) : startFrom t = fastStart t := by
-  rw [startFrom,fastSteps];rfl
-def chain := (advance rc0 (advance rc1 (advance rc2 (advance rc3 (advance rc4 (advance rc5 (advance rc6 (advance rc7 (advance rc8 (advance rc9 (advance rc10 (advance rc11 (advance rc12 (advance rc13 (advance rc14 (advance rc15 (advance rc16 (advance rc17 (advance rc18 (advance rc19 (advance rc20 (advance rc21 (advance rc22 (advance rc23 finish))))))))))))))))))))))))
-theorem chain_eq : chain = allRC.foldr advance finish := by
-  simp only [chain, allRC,List.foldr_cons,List.foldr_nil]
-def emit (t : Nat) := send (tint (startFrom t)) chain
-theorem exactness (t : Nat) : emit t = compress t := by
-  have ok : allRC.all lim := by decide +kernel
-  rw [emit,chain_eq,matchFold,startFrom_eq,over _ ok _ (tight0 t)]
+theorem correct (t : Nat) : emit t = compress t := by
+  have ok : seq.all lim := by decide +kernel
+  rw [emit_eq,chain_eq,matchFold,over _ ok _ (tight0 t),order,checkRC]
   exact squeezed_eq t
-end Flow
+end Travel
 end
 
 -- Forge
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
+
+namespace Staged
+-- Compress the chain into a shared expression. Lean checks the equality below.
+open Lean Elab Command Meta
+elab "compact_rounds" : command => do
+  let ns ← getCurrNamespace
+  let inlineNames : List Name := [``Travel.emit, ``Travel.chain, ``Travel.advance, ``Turbo.turn, ``Travel.finish, ``Brisk.squash, ``Tint.tint, ``Tint.flip, ``Brisk.takeWord, ``Brisk.directRead, ``Brisk.byColumns, ``Ripple.maskIn, ``Ripple.clipField]
+  liftTermElabM do
+    let src ← getConstInfo ``Travel.emit
+    let f ← withLocalDeclD `t (mkConst ``Nat) fun v => do
+     let body := src.value!.bindingBody!.instantiate1 v
+     let f ← Lean.Core.transform body (pre := fun t => do
+      if t.isLet then return .visit (t.letBody!.instantiate1 t.letValue!)
+      if t.isHeadBetaTarget true then return .visit (t.getAppFn.betaRev t.getAppRevArgs (useZeta := true))
+      if inlineNames.contains (t.getAppFn.constName?.getD .anonymous) then
+        if let some e ← Meta.unfoldDefinition? t then return .visit e
+      if t.isProj then
+        if let some v ← Meta.reduceProj? t then return .visit v
+      return .continue)
+     mkLambdaFVars #[v] f
+    let f := ShareCommon.shareCommon' f
+    addDecl <| .defnDecl {
+      name := ns ++ `faster, levelParams := [], type := src.type
+      value := f, hints := .regular 10, safety := .safe }
+compact_rounds
+theorem fast_eq : faster = Travel.emit := by rfl
+end Staged
 
 namespace Dense
 open ParallelStream
-theorem leaf {a : Nat} {x : List Nat} (e : Flow.emit a = x) :
-    Valid a 1 (fun _ => x) := validLeaf ((Flow.exactness a).symm.trans e)
-
-open Lean Elab Command in
-elab "record_rows " off:num " width " width:num : command => do
-  let make (key : String) (i : Nat) := mkIdent (.mkSimple (key ++ toString i))
-  let endAt := off.getNat + width.getNat
-  let stage := fun j => Task.spawn (fun _ => Flow.emit j)
-  let ahead ← IO.mkRef (stage off.getNat)
-  let rec tree (a n : Nat) : CommandElabM (Term × Term) := do
-    let ai := Syntax.mkNumLit (toString a)
-    if n ≤ 1 then
-      let data := make "saved" a
-      let hit := make "tile" a
-      let value := (← ahead.get).get
-      if a+1 < endAt then ahead.set (stage (a+1))
-      let dataName := (← getCurrNamespace) ++ data.getId
-      liftCoreM do
-        addAndCompile <| .defnDecl {
-          name := dataName, levelParams := [], type := mkApp (mkConst ``List [.zero]) (mkConst ``Nat)
-          value := toExpr value, hints := .abbrev, safety := .safe }
-      elabCommand (← `(theorem $hit : Flow.emit $ai = $data := by decide +kernel))
-      return (← `((fun _ => $data)), ← `((leaf $hit)))
-    else
-      let m := n/2
-      let mi := Syntax.mkNumLit (toString m)
-      let (l,p) ← tree a m
-      let (r,q) ← tree (a+m) m
-      return (← `((join $mi $l $r)), ← `((@validJoin $ai $mi _ _ $p $q)))
-    termination_by n
-    decreasing_by all_goals omega
-  let (values,proof) ← tree off.getNat width.getNat
-  let name := make "data" off.getNat
-  let thm := make "cert" off.getNat
-  elabCommand (← `(def $name : Store := $values))
-  elabCommand (← `(theorem $thm : Valid $off $width $name := $proof))
+theorem leaf {a : Nat} {x : List Nat} (e : Staged.faster a = x) :
+    Valid a 1 (fun _ => x) := validLeaf ((Travel.correct a).symm.trans ((congrFun Staged.fast_eq a).symm.trans e))
 
 end Dense
 end
 
 -- SlabRoutes
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 namespace Slabs
 open WireGrid
@@ -2977,9 +2885,6 @@ end
 
 -- Exchange
 section
-set_option Elab.async false
-set_option linter.all false
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
 
 namespace Slabs
@@ -3051,10 +2956,7 @@ end
 
 -- ReadSlab
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option linter.all false
-set_option maxHeartbeats 2000000
 namespace Slabs
 open WireGrid FullCube MomentComposition ParallelStream
 theorem mask7 (i : Fin 7) : lanes 16 7 i.val=quickMask 16 7 i.val := by
@@ -3131,47 +3033,46 @@ end
 
 -- StripeDefs
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 namespace Stripe
 open Slabs ParallelStream WireGrid MomentComposition
+-- A row holds two words of up to 13 pieces each. Only indices below 25 are read.
+def unpair (k : Nat) (v : List Nat) := if k<13 then v.headD 0 else v.tail.headD 0
 def strip (v : List Nat) (k : Nat) :=
-  ((v[k/52]?.getD 0) >>> (256*(k%52))) &&& ((1 <<< 256)-1)
-def source (f : Store) (k : Nat) := Slabs.gather 256 7 fun t => strip (f t) k
-def bend (i : Fin 7) := quickStep 256 7 i.val
+  ((unpair k v) >>> (1024*(k%13))) &&& ((1 <<< 1024)-1)
+def source (f : Store) (k : Nat) := Slabs.gather 1024 7 fun t => strip (f t) k
+def bend (i : Fin 7) := quickStep 1024 7 i.val
 
-def right (j : ℕ) := lanes 1 15 j
+def right (j : ℕ) := lanes 1 17 j
 def gates (l r : ℕ) : ℕ × ℕ :=
-  (quickMask 1 15 l &&& (quickMask 1 15 r ^^^ ((1 <<< 32768)-1)), (1 <<< r)-(1 <<< l))
+  (quickMask 1 17 l &&& (quickMask 1 17 r ^^^ ((1 <<< 131072)-1)), (1 <<< r)-(1 <<< l))
 
-def swaps : List (ℕ × ℕ) := [gates 13 14, gates 12 14, gates 11 14, gates 10 13, gates 9 12, gates 8 11, gates 7 14, gates 6 13, gates 5 12, gates 4 11]
+def swaps : List (ℕ × ℕ) := [gates 0 6, gates 1 7, gates 2 8, gates 3 9, gates 4 10, gates 5 11, gates 6 12, gates 7 13, gates 8 14, gates 9 15, gates 10 16, gates 11 12, gates 12 13, gates 13 14, gates 14 15, gates 15 16]
 
 def rearrange (w : Nat) := swaps.foldl twist w
 
-def extend (x : Nat) := blow x 2048 4
+def extend (x : Nat) := blow x 2048 6
 def routes := shortRoutes.map fun r => (extend r.1,r.2)
 def short (w : Nat) := routes.foldl moveMoment w &&& extend ((1 <<< 457)-1)
 
 def bands (k : Nat) :=
-  blow ((1 <<< (457*(1 <<< k)))-1) (2048*(1 <<< k)) (4-k)
+  blow ((1 <<< (457*(1 <<< k)))-1) (2048*(1 <<< k)) (6-k)
 def liftBand (w k : Nat) :=
   (w ||| (w >>> (1591*(1 <<< k)))) &&& bands (k+1)
-def collect (w : Nat) := (List.range 4).foldl liftBand (w &&& bands 0)
-def bit (f : Store) (k i : Nat) := Nat.land (Nat.shiftRight ((f i)[k/52]?.getD 0) (Nat.mul 256 (Nat.mod k 52))) (Nat.sub (Nat.shiftLeft 1 256) 1)
-def p1 (f : Store) (k i : Nat) := Nat.lor (bit f k i) (Nat.shiftLeft (bit f k (Nat.add i 1)) 256)
-def p2 (f : Store) (k i : Nat) := Nat.lor (p1 f k i) (Nat.shiftLeft (p1 f k (Nat.add i 2)) 512)
-def p3 (f : Store) (k i : Nat) := Nat.lor (p2 f k i) (Nat.shiftLeft (p2 f k (Nat.add i 4)) 1024)
-def p4 (f : Store) (k i : Nat) := Nat.lor (p3 f k i) (Nat.shiftLeft (p3 f k (Nat.add i 8)) 2048)
-def p5 (f : Store) (k i : Nat) := Nat.lor (p4 f k i) (Nat.shiftLeft (p4 f k (Nat.add i 16)) 4096)
-def p6 (f : Store) (k i : Nat) := Nat.lor (p5 f k i) (Nat.shiftLeft (p5 f k (Nat.add i 32)) 8192)
-def p7 (f : Store) (k i : Nat) := Nat.lor (p6 f k i) (Nat.shiftLeft (p6 f k (Nat.add i 64)) 16384)
+def collect (w : Nat) := (List.range 6).foldl liftBand (w &&& bands 0)
+def bit (f : Store) (k i : Nat) := Nat.land (Nat.shiftRight (unpair k (f i)) (Nat.mul 1024 (Nat.mod k 13))) (Nat.sub (Nat.shiftLeft 1 1024) 1)
+def p1 (f : Store) (k i : Nat) := Nat.lor (bit f k i) (Nat.shiftLeft (bit f k (Nat.add i 1)) 1024)
+def p2 (f : Store) (k i : Nat) := Nat.lor (p1 f k i) (Nat.shiftLeft (p1 f k (Nat.add i 2)) 2048)
+def p3 (f : Store) (k i : Nat) := Nat.lor (p2 f k i) (Nat.shiftLeft (p2 f k (Nat.add i 4)) 4096)
+def p4 (f : Store) (k i : Nat) := Nat.lor (p3 f k i) (Nat.shiftLeft (p3 f k (Nat.add i 8)) 8192)
+def p5 (f : Store) (k i : Nat) := Nat.lor (p4 f k i) (Nat.shiftLeft (p4 f k (Nat.add i 16)) 16384)
+def p6 (f : Store) (k i : Nat) := Nat.lor (p5 f k i) (Nat.shiftLeft (p5 f k (Nat.add i 32)) 32768)
+def p7 (f : Store) (k i : Nat) := Nat.lor (p6 f k i) (Nat.shiftLeft (p6 f k (Nat.add i 64)) 65536)
 def pick (f : Store) (k : Nat) := p7 f k 0
 
 def bundle (f : Store) (k : Nat) :=
-  collect (short (rearrange ((List.finRange 7).foldr bend (pick f k))))
+  collect (short (rearrange (quickStep 1024 7 0 (quickStep 1024 7 1 (quickStep 1024 7 2 (quickStep 1024 7 3 (quickStep 1024 7 4 (quickStep 1024 7 5 (quickStep 1024 7 6 (pick f k))))))))))
 def answer (w i : Nat) := (w >>> (457*i)) &&& ((1 <<< 457)-1)
 def Result (f : Store) (data : Nat → Nat) (a w : Nat) :=
   ∀ j : Fin w, bundle f (a+j.val)=data (a+j.val)
@@ -3180,10 +3081,7 @@ end
 
 -- PlaneNet
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 namespace Stripe
 open Slabs ParallelStream WireGrid MomentComposition FullCube
@@ -3193,26 +3091,26 @@ theorem safeNet : ∀ r∈swaps,ParallelStream.safe r := by
   unfold ParallelStream.safe
   decide +kernel
 
-def permutation (k : Nat) := if k<4 then k else if k<8 then k+7 else k-4
-theorem order (k : Fin 15) : rearrange (SinglePlane.make k.val 15) =
-    SinglePlane.make (permutation k.val) 15 := by
+def permutation (k : Nat) := if k<6 then k+11 else k-6
+theorem order (k : Fin 17) : rearrange (SinglePlane.make k.val 17) =
+    SinglePlane.make (permutation k.val) 17 := by
   fin_cases k <;> decide +kernel
 
-theorem indexBound (p : Nat) (hp : p<32768) : swaps.foldr navigate p<32768 := by
-  have ones : rearrange (2^32768-1)=2^32768-1 := by decide +kernel
+theorem indexBound (p : Nat) (hp : p<131072) : swaps.foldr navigate p<131072 := by
+  have ones : rearrange (2^131072-1)=2^131072-1 := by decide +kernel
   have e := congrArg (fun x : ℕ => x.testBit p) ones
   rw [rearrange,wired _ safeNet,Nat.testBit_two_pow_sub_one,Nat.testBit_two_pow_sub_one,
     decide_eq_true hp] at e
   exact of_decide_eq_true e
 
-theorem permBit (z : Fin 16) (j : Fin 2048) (k : Fin 15) :
+theorem permBit (z : Fin 64) (j : Fin 2048) (k : Fin 17) :
     (2048*z.val+j.val).testBit (permutation k.val)=
-    (256*(j.val/16)+(16*z.val+j.val%16)).testBit k.val := by
+    (64*j.val+z.val).testBit k.val := by
   have h1 : (2048*z.val+j.val)%2048=j.val := by omega
   have h2 : (2048*z.val+j.val)/2048=z.val := by omega
-  let v := 256*(j.val/16)+(16*z.val+j.val%16)
-  have h3 : v%256=16*z.val+j.val%16 := by dsimp [v];omega
-  have h4 : v/256=j.val/16 := by dsimp [v];omega
+  let v := 64*j.val+z.val
+  have h3 : v%64=z.val := by dsimp [v];omega
+  have h4 : v/64=j.val := by dsimp [v];omega
   have lo (w n i : Nat) (hi : i<n) : w.testBit i=(w%2^n).testBit i := by
     rw [Nat.testBit_mod_two_pow,decide_eq_true hi,Bool.true_and]
   have up (w n i : Nat) (hi : n ≤ i) : w.testBit i=(w/2^n).testBit (i-n) := by
@@ -3221,61 +3119,62 @@ theorem permBit (z : Fin 16) (j : Fin 2048) (k : Fin 15) :
   unfold permutation
   split
   · rename_i a
-    rw [lo _ 4 _ a,lo v 4 _ a]
-    congr 1; dsimp [v]; omega
+    rw [up _ 11 _ (by omega),lo v 6 _ a,show (2:Nat)^11=2048 by decide,h2,
+        show (2:Nat)^6=64 by decide,h3,show k.val+11-11=k.val by omega]
   · rename_i a
-    split
-    · rename_i b
-      rw [up _ 11 _ (by omega),lo v 8 _ b,show (2:Nat)^11=2048 by decide,h2,
-        show (2:Nat)^8=256 by decide,h3,up (16*z.val+j.val%16) 4 _ (by omega),
-        show (16*z.val+j.val%16)/2^4=z.val by rw [show (2:Nat)^4=16 by decide]; omega,show k.val+7-11=k.val-4 by omega]
-    · rename_i b
-      rw [lo _ 11 _ (by omega),up v 8 _ (by omega),show (2:Nat)^11=2048 by decide,h1,
-        show (2:Nat)^8=256 by decide,h4,up j.val 4 _ (by omega),show k.val-4-4=k.val-8 by omega];rfl
+    rw [lo _ 11 _ (by omega),up v 6 _ (by omega),show (2:Nat)^11=2048 by decide,h1,
+        show (2:Nat)^6=64 by decide,h4]
 
-theorem switch (z : Fin 16) (j : Fin 2048) : swaps.foldr navigate (2048*z.val+j.val) =
-    256*(j.val/16)+(16*z.val+j.val%16) := by
-  have hp : 2048*z.val+j.val<32768 := by omega
+theorem switch (z : Fin 64) (j : Fin 2048) : swaps.foldr navigate (2048*z.val+j.val) =
+    64*j.val+z.val := by
+  have hp : 2048*z.val+j.val<131072 := by omega
   have hs := indexBound _ hp
   apply Nat.eq_of_testBit_eq
   intro k
-  by_cases h : k<15
-  · let i : Fin 15 := ⟨_,h⟩
-    have b : permutation k<15 := by unfold permutation;split <;> [omega;split <;> omega]
+  by_cases h : k<17
+  · let i : Fin 17 := ⟨_,h⟩
+    have b : permutation k<17 := by unfold permutation;split <;> omega
     have e := congrArg (fun w : ℕ => w.testBit (2048*z.val+j.val)) (order i)
     rw [rearrange,wired _ safeNet,SinglePlane.bit i.isLt hs,
-        SinglePlane.bit (show permutation i.val<15 from b) hp] at e
+        SinglePlane.bit (show permutation i.val<17 from b) hp] at e
     exact e.trans (permBit z j i)
-  · have bound : 32768≤2^k := Nat.pow_le_pow_right (by decide : 0<2) (by omega : 15≤k)
+  · have bound : 131072≤2^k := Nat.pow_le_pow_right (by decide : 0<2) (by omega : 17≤k)
     rw [Nat.testBit_lt_two_pow (hs.trans_le bound),Nat.testBit_lt_two_pow (by omega)]
 end Stripe
 end
 
 -- StripeRead
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 namespace Stripe
 open Slabs ParallelStream WireGrid MomentComposition FullCube
 
-theorem stripBound (v : List Nat) (k : Nat) : strip v k<2^256 := by
+theorem stripBound (v : List Nat) (k : Nat) : strip v k<2^1024 := by
   unfold strip; rw [Nat.one_shiftLeft]
   exact Nat.and_le_right.trans_lt (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0<1))
+theorem unpair_eq (k : Nat) (v : List Nat) (h : k<25) :
+    unpair k v = v[k/13]?.getD 0 := by
+  unfold unpair
+  split
+  · rw [show k/13=0 by omega]
+    cases v <;> rfl
+  · rw [show k/13=1 by omega]
+    match v with
+    | [] => rfl
+    | [_] => rfl
+    | _::_::_ => rfl
 theorem stripRead (v : List Nat) (i : Fin 1600) {b : Nat} (hb : b<16) :
-    (strip v (i.val/16)).testBit (16*(i.val%16)+b)=(piece v i).testBit b := by
-  rw [strip,piece,Nat.testBit_and,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one,Nat.testBit_and,
-    Nat.testBit_two_pow_sub_one,decide_eq_true hb,decide_eq_true (by omega : 16*(i.val%16)+b<256),
-    Bool.and_true,Bool.and_true,Nat.testBit_shiftRight,Nat.testBit_shiftRight,
-    show i.val/16/52=i.val/832 by omega,
-    show 256*(i.val/16%52)+(16*(i.val%16)+b) = 16*(i.val%832)+b by omega]
+    (strip v (i.val/64)).testBit (64*b+i.val%64)=(piece v i).testBit b := by
+  rw [piece_bit _ _ hb,strip,unpair_eq _ _ (by omega),Nat.testBit_and,Nat.one_shiftLeft,
+      Nat.testBit_two_pow_sub_one,decide_eq_true (by omega : 64*b+i.val%64<1024),Bool.and_true,
+      Nat.testBit_shiftRight,show i.val/64/13=i.val/832 by omega]
+  rfl
 
-theorem stripesMask (i : Fin 7) : lanes 256 7 i.val=quickMask 256 7 i.val := by
+theorem stripesMask (i : Fin 7) : lanes 1024 7 i.val=quickMask 1024 7 i.val := by
   fin_cases i <;> decide +kernel
 theorem compare (f : Store) (i : Fin 1600) (l : List (Fin 7)) {t b : Nat} (ht : t<128) (hb : b<16) :
-    (l.foldr bend (source f (i.val/16))).testBit (256*t+(16*(i.val%16)+b)) =
+    (l.foldr bend (source f (i.val/64))).testBit (1024*t+(64*b+i.val%64)) =
     (l.foldr blockStep (Slabs.gather 16 7 fun u=>piece (f u) i)).testBit (16*t+b) := by
   induction l generalizing t with
   | nil =>
@@ -3287,16 +3186,17 @@ theorem compare (f : Store) (i : Fin 1600) (l : List (Fin 7)) {t b : Nat} (ht : 
     rw [readStep _ _ _ _ ht (by omega),readStep 16 _ _ _ ht hb,ih ht,
         ih ((Nat.sub_le ..).trans_lt ht)]
 theorem reordered (f : Store) (i : Fin 1600) (j : Nat) (h : j<2048) :
-    (rearrange ((List.finRange 7).foldr bend (source f (i.val/16)))).testBit
-      (2048*(i.val%16)+j)=
+    (rearrange ((List.finRange 7).foldr bend (source f (i.val/64)))).testBit
+      (2048*(i.val%64)+j)=
     ((List.finRange 7).foldr blockStep (Slabs.gather 16 7 fun u=>piece (f u) i)).testBit j := by
-  let s : Fin 16 := ⟨i.val%16,by omega⟩
+  let s : Fin 64 := ⟨i.val%64,by omega⟩
   have route := switch s ⟨j,h⟩
   rw [rearrange,wired _ safeNet]
-  change (swaps.foldr navigate (2048*(i.val%16)+j)) = _ at route
+  change (swaps.foldr navigate (2048*(i.val%64)+j)) = _ at route
   rw [route]
   have c := compare f i (List.finRange 7) (by omega : j/16 < 128) (by omega : j%16<16)
   rw [Nat.div_add_mod] at c
+  rw [show 64*j+i.val%64=1024*(j/16)+(64*(j%16)+i.val%64) by omega]
   exact c
 
 end Stripe
@@ -3304,10 +3204,7 @@ end
 
 -- StripeCollect
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 namespace Stripe
 open Slabs ParallelStream WireGrid MomentComposition FullCube
@@ -3320,13 +3217,13 @@ theorem blow_eq (x w k : Nat) : blow x w k = fields (fun _ => x) w (2^k) := by
     exact (Balanced.appendR (fun _ => x) w 0 _ _).symm
 
 def stack (w k : Nat) := (List.range k).foldl liftBand (w &&& bands 0)
-theorem bands_eq (b : Nat) (hb : b≤4) :
-    bands b=Balanced.packF (fun _ => (1 <<< (457*(1 <<< b)))-1) (2048*(1 <<< b)) [4-b] := by
-  rw [bands,blow_eq,Balanced.pack_ok _ _ _ (2^(4-b)) (by simp [Balanced.count])]
-theorem count (b : Nat) (hb : b≤4) : Balanced.count [4-b] = 16/(1 <<< b) := by
-  exact (by decide +kernel : ∀ i : Fin 5, Balanced.count [4-i.val]=16/(1 <<< i.val)) ⟨b,by omega⟩
+theorem bands_eq (b : Nat) (hb : b≤6) :
+    bands b=Balanced.packF (fun _ => (1 <<< (457*(1 <<< b)))-1) (2048*(1 <<< b)) [6-b] := by
+  rw [bands,blow_eq,Balanced.pack_ok _ _ _ (2^(6-b)) (by simp [Balanced.count])]
+theorem count (b : Nat) (hb : b≤6) : Balanced.count [6-b] = 64/(1 <<< b) := by
+  exact (by decide +kernel : ∀ i : Fin 7, Balanced.count [6-i.val]=64/(1 <<< i.val)) ⟨b,by omega⟩
 
-theorem bands_bit (b i j : Nat) (hb : b≤4) (hi : i<16/(1 <<< b)) (hj : j<2048*(1 <<< b)) :
+theorem bands_bit (b i j : Nat) (hb : b≤6) (hi : i<64/(1 <<< b)) (hj : j<2048*(1 <<< b)) :
     (bands b).testBit (2048*(1 <<< b)*i+j) = decide (j<457*(1 <<< b)) := by
   have p : 0<1 <<< b := by rw [Nat.one_shiftLeft];exact Nat.two_pow_pos _
   have less : 457*(1 <<< b)≤2048*(1 <<< b) := by omega
@@ -3337,7 +3234,7 @@ theorem bands_bit (b i j : Nat) (hb : b≤4) (hi : i<16/(1 <<< b)) (hj : j<2048*
   rw [bands_eq b hb,Balanced.pack_ok _ _ _ _ (count b hb),fieldsBit _ _ (fun _ => small) _ _ _ hi hj,
     Nat.one_shiftLeft (457*(1 <<< b)),Nat.testBit_two_pow_sub_one]
 
-theorem stack_zero (w b i j : Nat) (hb : b≤4) (hi : i<16/(1 <<< b))
+theorem stack_zero (w b i j : Nat) (hb : b≤6) (hi : i<64/(1 <<< b))
     (hl : 457*(1 <<< b) ≤ j) (hj : j<2048*(1 <<< b)) :
     (stack w b).testBit (2048*(1 <<< b)*i+j) = false := by
   cases b with
@@ -3348,14 +3245,14 @@ theorem stack_zero (w b i j : Nat) (hb : b≤4) (hi : i<16/(1 <<< b))
     rw [stack,List.range_succ,List.foldl_append,List.foldl_cons,List.foldl_nil,liftBand,
         Nat.testBit_and,bands_bit _ _ _ hb hi hj,decide_eq_false (by omega),Bool.and_false]
 
-theorem stepRead (w b i j : Nat) (hb : b+1≤4) (hi : i<16/(1 <<< (b+1)))
+theorem stepRead (w b i j : Nat) (hb : b+1≤6) (hi : i<64/(1 <<< (b+1)))
     (hj : j<457*(1 <<< (b+1))) :
     (stack w (b+1)).testBit (2048*(1 <<< (b+1))*i+j) =
     if j < 457*(1 <<< b) then (stack w b).testBit (2048*(1 <<< b)*(2*i)+j)
     else (stack w b).testBit (2048*(1 <<< b)*(2*i+1)+(j-457*(1 <<< b))) := by
   have val : 1 <<< (b+1)=2*(1 <<< b) := by simp [Nat.one_shiftLeft,pow_succ']
-  have hi' : 2*i+1<16/(1 <<< b) := by
-    have e : 16/(1 <<< (b+1))=16/(1 <<< b)/2 := by
+  have hi' : 2*i+1<64/(1 <<< b) := by
+    have e : 64/(1 <<< (b+1))=64/(1 <<< b)/2 := by
       rw [Nat.div_div_eq_div_mul,val,Nat.mul_comm 2]
     omega
   have e : 2048*(1 <<< (b+1))*i=2048*(1 <<< b)*(2*i) := by rw [val];ring
@@ -3372,7 +3269,7 @@ theorem stepRead (w b i j : Nat) (hb : b+1≤4) (hi : i<16/(1 <<< (b+1)))
     rw [o,show 1591*(1 <<< b)+(2048*(1 <<< b)*(2*i)+j)=
       2048*(1 <<< b)*(2*i)+2048*(1 <<< b)+(j-457*(1 <<< b)) by omega]
 
-theorem whole (w b i t j : Nat) (hb : b≤4) (hi : i<16/(1 <<< b))
+theorem whole (w b i t j : Nat) (hb : b≤6) (hi : i<64/(1 <<< b))
     (ht : t < (1 <<< b)) (hj : j<457) :
     (stack w b).testBit (2048*(1 <<< b)*i+(457*t+j)) =
       w.testBit (2048*((1 <<< b)*i+t)+j) := by
@@ -3386,8 +3283,8 @@ theorem whole (w b i t j : Nat) (hb : b≤4) (hi : i<16/(1 <<< b))
     simp [hj]
   | succ b ih =>
     have val : 1 <<< (b+1)=2*(1 <<< b) := by simp [Nat.one_shiftLeft,pow_succ']
-    have hi' : 2*i+1<16/(1 <<< b) := by
-      have e : 16/(1 <<< (b+1))=16/(1 <<< b)/2 := by
+    have hi' : 2*i+1<64/(1 <<< b) := by
+      have e : 64/(1 <<< (b+1))=64/(1 <<< b)/2 := by
         rw [Nat.div_div_eq_div_mul,val,Nat.mul_comm 2]
       omega
     rw [stepRead _ b i _ hb hi (by omega)]
@@ -3406,10 +3303,10 @@ def safe (r : Nat × Nat) :=
 
 theorem safeShort : shortRoutes.all safe=true := by decide +kernel
 
-theorem repBit (w : Nat) (hw : w<2^2048) (z : Fin 16) {j : Nat} (hj : j < 2048) :
+theorem repBit (w : Nat) (hw : w<2^2048) (z : Fin 64) {j : Nat} (hj : j < 2048) :
     (extend w).testBit (2048*z.val+j) = w.testBit j := by
   unfold extend
-  rw [blow_eq, show (2:Nat)^4=16 by decide, fieldsBit _ _ (fun _ => hw) _ _ _ z.isLt hj]
+  rw [blow_eq, show (2:Nat)^6=64 by decide, fieldsBit _ _ (fun _ => hw) _ _ _ z.isLt hj]
 
 def smallBand : Nat := (1 <<< 2048)-1
 def limb (w z : Nat) := (w >>> (2048*z)) &&& smallBand
@@ -3419,7 +3316,7 @@ theorem limbBit (w z j : Nat) :
   rw [limb,smallBand,Nat.one_shiftLeft,Nat.testBit_and,Nat.testBit_shiftRight,
     Nat.testBit_two_pow_sub_one]
 
-theorem move_limb (r : Nat × Nat) (hr : safe r=true) (w : Nat) (z : Fin 16) :
+theorem move_limb (r : Nat × Nat) (hr : safe r=true) (w : Nat) (z : Fin 64) :
     limb (moveMoment w (extend r.1,r.2)) z.val = moveMoment (limb w z.val) r := by
   have h : r.2≤2048 ∧ r.1<2^(2048-r.2) := by
     simpa only [safe,Nat.one_shiftLeft,decide_eq_true_eq] using hr
@@ -3442,7 +3339,7 @@ theorem move_limb (r : Nat × Nat) (hr : safe r=true) (w : Nat) (z : Fin 16) :
       (by omega : 2048 ≤ j)))
     simp [e,left]
 
-theorem limb_fold (l : List (Nat × Nat)) (h : l.all safe=true) (w : Nat) (z : Fin 16) :
+theorem limb_fold (l : List (Nat × Nat)) (h : l.all safe=true) (w : Nat) (z : Fin 64) :
     limb (l.foldl (fun u r => moveMoment u (extend r.1,r.2)) w) z.val =
       l.foldl moveMoment (limb w z.val) := by
   induction l generalizing w with
@@ -3456,14 +3353,11 @@ end
 
 -- StripeEnd
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 namespace Stripe
 open Slabs ParallelStream WireGrid MomentComposition FullCube
-theorem lane (w : ℕ) (z : Fin 16) {j : ℕ} (h : j<457) :
+theorem lane (w : ℕ) (z : Fin 64) {j : ℕ} (h : j<457) :
     (short w).testBit (2048*z.val+j)=
     (select shortRoutes 457 (limb w z.val)).testBit j := by
   have e := congrArg (fun u : ℕ => u.testBit j) (limb_fold _ safeShort w z)
@@ -3480,16 +3374,16 @@ theorem keepsIndex (j : Nat) (h : j<457) : routeIndex shortRoutes j<2048 := by
   exact (by decide +kernel : ∀ b : Fin 457, routeIndex shortRoutes b.val < 2048) ⟨_,h⟩
 
 theorem same (f : Store) (i : Fin 1600) :
-    answer (bundle f (i.val/16)) (i.val%16) = slab f i := by
-  let z : Fin 16 := ⟨i.val%16,by omega⟩
-  let v := rearrange ((List.finRange 7).foldr bend (source f (i.val/16)))
+    answer (bundle f (i.val/64)) (i.val%64) = slab f i := by
+  let z : Fin 64 := ⟨i.val%64,by omega⟩
+  let v := rearrange ((List.finRange 7).foldr bend (source f (i.val/64)))
   apply Nat.eq_of_testBit_eq
   intro j
   by_cases h : j<457
   · rw [answer,Nat.testBit_and,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one,
       decide_eq_true h,Bool.and_true,Nat.testBit_shiftRight]
-    change (stack (short v) 4).testBit (457*z.val+j)=_
-    have t := whole (short v) 4 0 z.val j (by decide) (by decide) z.isLt h
+    change (stack (short v) 6).testBit (457*z.val+j)=_
+    have t := whole (short v) 6 0 z.val j (by decide) (by decide) z.isLt h
     simp only [Nat.mul_zero,Nat.zero_add] at t
     rw [t,lane _ z h,readSelect _ _ _ _ h,limbBit,decide_eq_true (keepsIndex j h),Bool.and_true]
     rw [slab]
@@ -3498,38 +3392,116 @@ theorem same (f : Store) (i : Fin 1600) :
   · simp only [answer,slab,Slabs.select,Nat.testBit_and,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one,
       decide_eq_false h,Bool.and_false]
 
-def lookup (data : Nat → Nat) (i : Nat) := answer (data (i/16)) (i%16)
-theorem lift {f : Store} {d : Nat → Nat} (h : Result f d 0 100) :
+def lookup (data : Nat → Nat) (i : Nat) := answer (data (i/64)) (i%64)
+theorem lift {f : Store} {d : Nat → Nat} (h : Result f d 0 25) :
     Fits f (lookup d) 0 1600 := by
   intro i
   simp only [Nat.zero_add,dif_pos i.isLt,lookup]
-  have e := h ⟨i.val/16, by omega⟩
+  have e := h ⟨i.val/64, by omega⟩
   simp only [Nat.zero_add] at e
   rw [←e]
   exact (same f i).symm
-theorem merge {f : Store} {d : Nat → Nat} {a m n : Nat} (l : Result f d a m)
-    (r : Result f d (a+m) n) : Result f d a (m+n) := by
-  intro j
-  by_cases h : j.val<m
-  · exact l ⟨_,h⟩
-  · have e:=r ⟨j.val-m,by omega⟩
-    simpa only [show a+m+(j.val-m)=a+j.val by omega] using e
+-- Join 64 outputs at a time during the transform, then read just one of
+-- the four sixteen-output pieces when assembling a final matrix row.
+def clip (n : Nat) := n &&& ((1 <<< 7312)-1)
+def joined (d : Nat → Nat) (k : Nat) :=
+  fields (fun i => clip (d (4*k+i))) 7312 4
+def narrow (d : Nat → Nat) (i : Nat) := answer (d (i/16)) (i%16)
+theorem narrow_eq (d : Nat → Nat) : lookup (joined d)=narrow d := by
+  funext i
+  have bound (j : Nat) : clip (d (4*(i/64)+j)) < 2^7312 := by
+    unfold clip
+    rw [Nat.one_shiftLeft]
+    exact Nat.and_le_right.trans_lt (Nat.sub_lt (Nat.two_pow_pos _) (by decide : 0<1))
+  apply Nat.eq_of_testBit_eq
+  intro p
+  simp only [lookup,narrow,answer,Nat.testBit_and,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one,
+      Nat.testBit_shiftRight]
+  by_cases h : p < 457
+  · have r : i/16%4 < 4 := by omega
+    have s : 457*(i%16)+p<7312 := by omega
+    rw [joined,show 457*(i%64)+p=7312*(i/16%4)+(457*(i%16)+p) by omega,
+        fieldsBit _ _ bound _ _ _ r s,clip,Nat.testBit_and,Nat.one_shiftLeft,
+        Nat.testBit_two_pow_sub_one,decide_eq_true s,Bool.and_true,show 4*(i/64)+i/16%4=i/16 by omega]
+  · simp [h]
+
+theorem shortLift {f : Store} {d : Nat → Nat} (h : Result f (joined d) 0 25) :
+    Fits f (narrow d) 0 1600 := by
+  rw [←narrow_eq]
+  exact lift h
 end Stripe
 end
 
 -- MacroStripe
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 
 namespace Dense
 open Stripe ParallelStream Direct24
 def blockData (f : Store) : Rows :=
-  let r := (Array.range 100).map (fun i => Stripe.bundle f i)
-  buildRows (fun j => r[j]?.getD 0) 0 7
+  let r := (Array.range 25).map (fun i => Stripe.bundle f i)
+  buildRows (fun j => (r[j/4]?.getD 0 >>> (7312*(j%4))) &&& ((1 <<< 7312)-1)) 0 7
+
+open Lean Elab Command in
+elab "record_rows " off:num " width " width:num : command => do
+  let make (key : String) (i : Nat) := mkIdent (.mkSimple (key ++ toString i))
+  let digits (v : Nat) : Expr := Id.run do
+    let mut x := mkRawNatLit (v >>> 9984)
+    for j in [:3] do
+      let b := (v >>> (3328 * (2 - j))) % (1 <<< 3328)
+      x := mkApp2 (mkConst ``Nat.lor) (mkRawNatLit b)
+        (mkApp2 (mkConst ``Nat.shiftLeft) x (mkRawNatLit 3328))
+    return x
+  let endAt := off.getNat + width.getNat
+  let stage := fun j => Task.spawn (fun _ => Travel.emit j)
+  let ahead ← IO.mkRef (stage off.getNat)
+  let cells ← IO.mkRef (#[] : Array (List Nat))
+  let rec tree (a n : Nat) : CommandElabM (Term × Term) := do
+    let ai := Syntax.mkNumLit (toString a)
+    if n ≤ 1 then
+      let data := make "saved" a
+      let hit := make "tile" a
+      let value := (← ahead.get).get
+      if a+1 < endAt then ahead.set (stage (a+1))
+      cells.modify (·.push value)
+      let dataName := (← getCurrNamespace) ++ data.getId
+      liftCoreM do
+        addDecl <| .defnDecl {
+          name := dataName, levelParams := [], type := mkApp (mkConst ``List [.zero]) (mkConst ``Nat)
+          value := value.foldr (fun v w => mkApp3 (mkConst ``List.cons [.zero]) (mkConst ``Nat) (digits v) w)
+            (mkApp (mkConst ``List.nil [.zero]) (mkConst ``Nat)), hints := .abbrev, safety := .safe }
+      let thmName := (← getCurrNamespace) ++ hit.getId
+      liftCoreM do
+        let ty := mkApp (mkConst ``List [.zero]) (mkConst ``Nat)
+        let v := mkConst dataName
+        let lhs := mkApp (mkConst ``Staged.faster) (mkRawNatLit a)
+        let claim := mkApp3 (mkConst ``Eq [.succ .zero]) ty lhs v
+        let pf := mkApp2 (mkConst ``Eq.refl [.succ .zero]) ty v
+        addDecl <| .thmDecl {name := thmName, levelParams := [], type := claim, value := pf }
+      return (← `((fun _ => $data)), ← `((@leaf $ai $data $hit)))
+    else
+      let m := n/2
+      let mi := Syntax.mkNumLit (toString m)
+      let (l,p) ← tree a m
+      let (r,q) ← tree (a+m) m
+      return (← `((join $mi $l $r)), ← `((@validJoin $ai $mi _ _ $p $q)))
+    termination_by n
+    decreasing_by all_goals omega
+  let (values,proof) ← tree off.getNat width.getNat
+  let name := make "data" off.getNat
+  let thm := make "cert" off.getNat
+  elabCommand (← `(noncomputable def $name : Store := $values))
+  elabCommand (← `(theorem $thm : Valid $off $width $name := $proof))
+
+  let rows ← cells.get
+  let table := make "table" off.getNat
+  let dest := (← getCurrNamespace) ++ table.getId
+  let raw := blockData (fun j => rows[j]?.getD [])
+  liftCoreM do
+    addAndCompile <| .defnDecl {
+      name := dest, levelParams := [], type := mkConst ``Direct24.Rows
+      value := toExpr raw, hints := .regular 2, safety := .safe }
 
 open Lean Elab Command in
 elab "join_columns " off:num : command => do
@@ -3540,37 +3512,38 @@ elab "join_columns " off:num : command => do
   let atPos := make "atPos" a
   let columns := make "columns" a
   let checked := make "checked" a
-  elabCommand (← `(def $table : Rows := eval% blockData $name))
   elabCommand (← `(def $atPos (j : Nat) := atRow $table 64 j))
-  elabCommand (← `(def $columns := Stripe.lookup $atPos))
-  let rec combine (j n : Nat) : CommandElabM Term := do
-    let pos := Syntax.mkNumLit (toString (10*j))
+  elabCommand (← `(def $columns := Stripe.narrow $atPos))
+  let reader := make "reader" a
+  let exactRead := make "reader_eq" a
+  let rec inputs (i n : Nat) (k : Term) : CommandElabM Term := do
     if n ≤ 1 then
-      let proof := make ("p" ++ toString a ++ "x") j
-      elabCommand (← `(theorem $proof : Stripe.Result $name $atPos $pos 10 := by
-        unfold Stripe.Result
-        decide +kernel))
-      return proof
+      let datum := make "saved" (a+i)
+      `(Nat.land (Nat.shiftRight (Stripe.unpair $k $datum) (Nat.mul 1024 (Nat.mod $k 13))) (Nat.sub (Nat.shiftLeft 1 1024) 1))
     else
-      let r := n / 2
-      let l := Syntax.mkNumLit (toString (10*r))
-      let h := Syntax.mkNumLit (toString (10*(n-r)))
-      let p ← combine j r
-      let q ← combine (j+r) (n-r)
-      return ← `((@Stripe.merge $name $atPos $pos $l $h $p $q))
+      let r := n/2
+      let x ← inputs i r k
+      let y ← inputs (i+r) r k
+      let d := Syntax.mkNumLit (toString (1024*r))
+      `(Nat.lor $x (Nat.shiftLeft $y $d))
     termination_by n
     decreasing_by all_goals omega
-  let tree ← combine 0 10
-  elabCommand (← `(theorem $checked : Slabs.Fits $name $columns 0 1600 := Stripe.lift $tree))
+  let arg := mkIdent (.mkSimple "slot")
+  let input ← inputs 0 128 arg
+  elabCommand (← `(noncomputable def $reader ($arg : Nat) := $input))
+  elabCommand (← `(theorem $exactRead : Stripe.pick $name = $reader := by rfl))
+  let proof := make "wholePanel" a
+  elabCommand (← `(theorem $proof : Stripe.Result $name (Stripe.joined $atPos) 0 25 := by
+    unfold Stripe.Result Stripe.bundle
+    rw [($exactRead:ident)]
+    decide +kernel))
+  elabCommand (← `(theorem $checked : Slabs.Fits $name $columns 0 1600 := Stripe.shortLift $proof))
 end Dense
 end
 
 -- FinalCells
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
-set_option linter.all false
 set_option exponentiation.threshold 16384
 namespace Dense
 record_rows 0 width 128
@@ -3706,10 +3679,7 @@ end
 
 -- Middle
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
-set_option linter.all false
 set_option exponentiation.threshold 16384
 namespace Slabs
 abbrev Data := Nat → Nat → Nat
@@ -3722,8 +3692,6 @@ end
 
 -- Witness
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
 set_option maxHeartbeats 0
 set_option exponentiation.threshold 16384
@@ -3740,8 +3708,6 @@ end
 
 -- PivotTest
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
 set_option maxHeartbeats 0
 set_option exponentiation.threshold 16384
@@ -3779,7 +3745,6 @@ def transpose (xs : Array Nat) (start n group count columnWidth : Nat) := Id.run
 def mkTree (xs : Array Nat) (h : Nat) : Rows :=
   buildRows (fun i => xs[i]?.getD 0) 0 h
 
-
 def prelim : Rows := eval%
   let x := inv ((Array.range 1600).map sample) 1600 1600
   mkTree (transpose x 0 1600 320 5 32) 8
@@ -3805,10 +3770,7 @@ end
 
 -- Digits
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option linter.all false
-set_option maxHeartbeats 2000000
 namespace Trial
 open FullCube Bound24
 
@@ -3837,7 +3799,6 @@ theorem isolated {m : Nat} (x : Nat) (hx : x < (2^m)) (j s : Nat) (small : ∀ k
            _ = _ := by ring
     have divi : x*s/(2^m) = x*(s/(2^m)) := by rw [parted,Nat.add_mul_div_left _ _ (Nat.two_pow_pos m : 0<(2^m)),Nat.div_eq_of_lt little,Nat.zero_add]
     rw [digit_succ,digit_succ,divi]; exact ih _ fun k hk => by rw [← digit_succ]; exact small _ (by omega)
-
 
 def cut (m w : Nat) := w &&& ((1 <<< m)-1)
 theorem cut_small (m w : Nat) : cut m w < 2^m := by
@@ -3952,10 +3913,7 @@ end
 
 -- RankProof
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option linter.all false
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16320
 
 namespace Trial
@@ -3979,7 +3937,6 @@ theorem frontSpans (W : Submodule F Top) (h : ∀ i : Fin 1600,observed (sample 
     exact inSpan marksU W observed obsXor obsZero _ sample 1600 ⟨i.val%320,by omega⟩
       (fun k hk=>by rw [obsCut le_rfl];exact h ⟨k,hk⟩)
 
-
 def matrix : Top →ₗ[F] Top where
   toFun x := ∑ i, x i • observed (sample i.val)
   map_add' x y := by simp [add_smul,Finset.sum_add_distrib]
@@ -3991,17 +3948,13 @@ theorem invertible : Function.Injective matrix := by
     refine ⟨fun j=>if j=i then 1 else 0,?_⟩
     simp [matrix]
   have top := frontSpans W h
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f:=matrix) rfl).mpr (LinearMap.range_eq_top.mp top)
+  exact Finite.injective_iff_surjective.mpr (LinearMap.range_eq_top.mp top)
 end Trial
 end
 
 -- Link
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option linter.all false
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 namespace Slabs
 open WireGrid FullCube MomentComposition
@@ -4087,9 +4040,6 @@ end
 
 -- Conditional
 section
-set_option Elab.async false
-set_option linter.all false
-set_option maxHeartbeats 2000000
 set_option maxRecDepth 131072
 namespace Window
 open FullCube FullCube.BooleanDegree MomentComposition Module SaturatedDegree Finset
@@ -4115,15 +4065,14 @@ theorem separation (hits : Matches) (b : Fin 1600 → F)
   simp only [Trial.matrix,LinearMap.coe_mk,AddHom.coe_mk]
   exact e
 
-theorem forget {B : Submodule F Values} (h : B≤A)
-    {m : ℕ} {f : Values} (t : WeightedPrefix.Tier B A m f) : f∈low 26 m := by
+theorem forget 
+    {m : ℕ} {f : Values} (t : WeightedPrefix.Tier A m f) : f∈low 26 m := by
   induction t with
   | zero d => exact (low 26 d).zero_mem
   | one => exact one _ _
   | weaken t e ih => exact mono e ih
   | add _ _ ih g => exact (low _ _).add_mem ih g
-  | @light d a u ha _ ih => rw [Nat.add_comm];exact product (h ha) ih
-  | @heavy d a u ha _ ih => exact mono (by omega : 1+d≤d+2) (product ha ih)
+  | @light d a u ha _ ih => rw [Nat.add_comm];exact product ha ih
 
 theorem hard (hits : Matches) (k : Nat) (g : Nat → Values)
     (gates : ∀ i<k, ∃ a b, Wire A g i a ∧ Wire A g i b ∧ g i=a*b)
@@ -4141,17 +4090,14 @@ theorem hard (hits : Matches) (k : Nat) (g : Nat → Values)
     · obtain ⟨a,b,ha,hb,hg⟩ := gates i hi
       exact ⟨a,b,push _ hi.le ha,push _ hi.le hb,(equal i hi).trans hg⟩
     · exact ⟨0,0,wireBase _ _ A.zero_mem _,wireBase _ _ A.zero_mem _,by simp [z,hi]⟩
-  obtain ⟨B,h,_,t⟩ := WeightedPrefix.flag A z 21 first cheap
-  exact hn (separation hits b (forget h t))
+  have t := WeightedPrefix.flag A z 21 first cheap
+  exact hn (separation hits b (forget t))
 end Window
 end
 
 -- Adapt
 section
-set_option Elab.async false
 set_option maxRecDepth 4096
-set_option linter.all false
-set_option maxHeartbeats 2000000
 namespace Official
 open EthLib.Cryptography.Hash.Keccak
 -- The round correspondence adapts Part A of PR 404.
@@ -4274,7 +4220,6 @@ private theorem toB_round (ir : Fin ROUNDS) (A : State) :
   unfold round Bound24.round
   rw [toB_iota, toB_chi, toB_rhoPi, toB_theta]
 
-
 private theorem toB_foldl (is : List (Fin ROUNDS)) (S : State) :
     toB (is.foldl (fun s i => round i s) S) =
       (is.map fun i => (RC[i]).toBitVec).foldl (fun s c => Bound24.round c s) (toB S) := by
@@ -4283,7 +4228,6 @@ private theorem toB_foldl (is : List (Fin ROUNDS)) (S : State) :
   | cons i is ih =>
     simp only [List.foldl_cons, List.map_cons]
     rw [ih, toB_round]
-
 
 theorem perm (S : State) : toB (keccakF S) = Bound24.keccakF (toB S) := by
   rw [keccakF_eq_rounds,rounds,List.drop_zero,List.take_of_length_le (by simp),
@@ -4331,10 +4275,7 @@ end
 
 -- FromMatrix
 section
-set_option Elab.async false
 set_option maxRecDepth 2000
-set_option linter.all false
-set_option maxHeartbeats 2000000
 namespace Official
 open SaturatedDegree MomentComposition FullCube.BooleanDegree
 open Bound24 (scalar sxor sand)
@@ -4431,10 +4372,7 @@ end
 
 -- Remap
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option linter.all false
-set_option maxHeartbeats 2000000
 
 namespace Slabs
 open WireGrid FullCube MomentComposition ParallelStream
@@ -4488,10 +4426,7 @@ end
 
 -- Stitch
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
 set_option exponentiation.threshold 16384
 namespace Slabs
 open FullCube MomentComposition ParallelStream
@@ -4562,10 +4497,7 @@ end
 
 -- AllPanels
 section
-set_option Elab.async false
 set_option maxRecDepth 131072
-set_option maxHeartbeats 2000000
-set_option linter.all false
 set_option exponentiation.threshold 16384
 namespace Slabs
 open ParallelStream
@@ -4576,165 +4508,156 @@ end
 
 -- Compare
 section
-set_option Elab.async false
-set_option linter.all false
 set_option maxRecDepth 131072
 set_option maxHeartbeats 0
 set_option exponentiation.threshold 16384
 namespace Slabs
 open ParallelStream
-theorem test0 : EndCheck allData 0 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test32 : EndCheck allData 32 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test64 : EndCheck allData 64 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test96 : EndCheck allData 96 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test128 : EndCheck allData 128 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test160 : EndCheck allData 160 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test192 : EndCheck allData 192 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test224 : EndCheck allData 224 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test256 : EndCheck allData 256 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test288 : EndCheck allData 288 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test320 : EndCheck allData 320 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test352 : EndCheck allData 352 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test384 : EndCheck allData 384 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test416 : EndCheck allData 416 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test448 : EndCheck allData 448 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test480 : EndCheck allData 480 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test512 : EndCheck allData 512 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test544 : EndCheck allData 544 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test576 : EndCheck allData 576 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test608 : EndCheck allData 608 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test640 : EndCheck allData 640 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test672 : EndCheck allData 672 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test704 : EndCheck allData 704 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test736 : EndCheck allData 736 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test768 : EndCheck allData 768 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test800 : EndCheck allData 800 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test832 : EndCheck allData 832 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test864 : EndCheck allData 864 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test896 : EndCheck allData 896 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test928 : EndCheck allData 928 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test960 : EndCheck allData 960 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test992 : EndCheck allData 992 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1024 : EndCheck allData 1024 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1056 : EndCheck allData 1056 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1088 : EndCheck allData 1088 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1120 : EndCheck allData 1120 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1152 : EndCheck allData 1152 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1184 : EndCheck allData 1184 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1216 : EndCheck allData 1216 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1248 : EndCheck allData 1248 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1280 : EndCheck allData 1280 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1312 : EndCheck allData 1312 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1344 : EndCheck allData 1344 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1376 : EndCheck allData 1376 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1408 : EndCheck allData 1408 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1440 : EndCheck allData 1440 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1472 : EndCheck allData 1472 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1504 : EndCheck allData 1504 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1536 : EndCheck allData 1536 32 := by
-  unfold EndCheck
-  decide +kernel
-theorem test1568 : EndCheck allData 1568 32 := by
-  unfold EndCheck
-  decide +kernel
+def link (k a b : Nat) := Nat.lor a (Nat.shiftLeft b k)
+def groupInputs (index offset : Nat) :=
+  (link 14624 (link 7312 (link 3656 (link 1828 (link 914
+    (link 457 (Stripe.answer (Dense.atPos0 index) offset) (Stripe.answer (Dense.atPos128 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos256 index) offset) (Stripe.answer (Dense.atPos384 index) offset))) (link 914
+    (link 457 (Stripe.answer (Dense.atPos512 index) offset) (Stripe.answer (Dense.atPos640 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos768 index) offset) (Stripe.answer (Dense.atPos896 index) offset)))) (link 1828 (link 914
+    (link 457 (Stripe.answer (Dense.atPos1024 index) offset) (Stripe.answer (Dense.atPos1152 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos1280 index) offset) (Stripe.answer (Dense.atPos1408 index) offset))) (link 914
+    (link 457 (Stripe.answer (Dense.atPos1536 index) offset) (Stripe.answer (Dense.atPos1664 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos1792 index) offset) (Stripe.answer (Dense.atPos1920 index) offset))))) (link 3656 (link 1828 (link 914
+    (link 457 (Stripe.answer (Dense.atPos2048 index) offset) (Stripe.answer (Dense.atPos2176 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos2304 index) offset) (Stripe.answer (Dense.atPos2432 index) offset))) (link 914
+    (link 457 (Stripe.answer (Dense.atPos2560 index) offset) (Stripe.answer (Dense.atPos2688 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos2816 index) offset) (Stripe.answer (Dense.atPos2944 index) offset)))) (link 1828 (link 914
+    (link 457 (Stripe.answer (Dense.atPos3072 index) offset) (Stripe.answer (Dense.atPos3200 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos3328 index) offset) (Stripe.answer (Dense.atPos3456 index) offset))) (link 914
+    (link 457 (Stripe.answer (Dense.atPos3584 index) offset) (Stripe.answer (Dense.atPos3712 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos3840 index) offset) (Stripe.answer (Dense.atPos3968 index) offset)))))) (link 7312 (link 3656 (link 1828 (link 914
+    (link 457 (Stripe.answer (Dense.atPos4096 index) offset) (Stripe.answer (Dense.atPos4224 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos4352 index) offset) (Stripe.answer (Dense.atPos4480 index) offset))) (link 914
+    (link 457 (Stripe.answer (Dense.atPos4608 index) offset) (Stripe.answer (Dense.atPos4736 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos4864 index) offset) (Stripe.answer (Dense.atPos4992 index) offset)))) (link 1828 (link 914
+    (link 457 (Stripe.answer (Dense.atPos5120 index) offset) (Stripe.answer (Dense.atPos5248 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos5376 index) offset) (Stripe.answer (Dense.atPos5504 index) offset))) (link 914
+    (link 457 (Stripe.answer (Dense.atPos5632 index) offset) (Stripe.answer (Dense.atPos5760 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos5888 index) offset) (Stripe.answer (Dense.atPos6016 index) offset))))) (link 3656 (link 1828 (link 914
+    (link 457 (Stripe.answer (Dense.atPos6144 index) offset) (Stripe.answer (Dense.atPos6272 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos6400 index) offset) (Stripe.answer (Dense.atPos6528 index) offset))) (link 914
+    (link 457 (Stripe.answer (Dense.atPos6656 index) offset) (Stripe.answer (Dense.atPos6784 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos6912 index) offset) (Stripe.answer (Dense.atPos7040 index) offset)))) (link 1828 (link 914
+    (link 457 (Stripe.answer (Dense.atPos7168 index) offset) (Stripe.answer (Dense.atPos7296 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos7424 index) offset) (Stripe.answer (Dense.atPos7552 index) offset))) (link 914
+    (link 457 (Stripe.answer (Dense.atPos7680 index) offset) (Stripe.answer (Dense.atPos7808 index) offset))
+    (link 457 (Stripe.answer (Dense.atPos7936 index) offset) (Stripe.answer (Dense.atPos8064 index) offset)))))))
+def grouped (index offset : Nat) := select finalRoutes 1600 (quickStep 457 6 0 (quickStep 457 6 1 (quickStep 457 6 2 (quickStep 457 6 3 (quickStep 457 6 4 (quickStep 457 6 5 (groupInputs index offset)))))))
+theorem read_eq (n : Nat) : finalRead allData n = grouped (n/16) (n%16) := by rfl
+def PanelCheck (k : Nat) :=
+  ∀ j : Fin 16, Window.sample (16*k+j.val) = grouped k j.val
+theorem bridge {k : Nat} (a : PanelCheck k) : EndCheck allData (16*k) 16 := by
+  intro j
+  rw [read_eq,show (16*k+j.val)/16=k by omega,show (16*k+j.val)%16=j.val by omega]
+  exact a j
+theorem leaf0 : PanelCheck 0 := by unfold PanelCheck; decide +kernel
+theorem leaf1 : PanelCheck 1 := by unfold PanelCheck; decide +kernel
+theorem leaf2 : PanelCheck 2 := by unfold PanelCheck; decide +kernel
+theorem leaf3 : PanelCheck 3 := by unfold PanelCheck; decide +kernel
+theorem leaf4 : PanelCheck 4 := by unfold PanelCheck; decide +kernel
+theorem leaf5 : PanelCheck 5 := by unfold PanelCheck; decide +kernel
+theorem leaf6 : PanelCheck 6 := by unfold PanelCheck; decide +kernel
+theorem leaf7 : PanelCheck 7 := by unfold PanelCheck; decide +kernel
+theorem leaf8 : PanelCheck 8 := by unfold PanelCheck; decide +kernel
+theorem leaf9 : PanelCheck 9 := by unfold PanelCheck; decide +kernel
+theorem leaf10 : PanelCheck 10 := by unfold PanelCheck; decide +kernel
+theorem leaf11 : PanelCheck 11 := by unfold PanelCheck; decide +kernel
+theorem leaf12 : PanelCheck 12 := by unfold PanelCheck; decide +kernel
+theorem leaf13 : PanelCheck 13 := by unfold PanelCheck; decide +kernel
+theorem leaf14 : PanelCheck 14 := by unfold PanelCheck; decide +kernel
+theorem leaf15 : PanelCheck 15 := by unfold PanelCheck; decide +kernel
+theorem leaf16 : PanelCheck 16 := by unfold PanelCheck; decide +kernel
+theorem leaf17 : PanelCheck 17 := by unfold PanelCheck; decide +kernel
+theorem leaf18 : PanelCheck 18 := by unfold PanelCheck; decide +kernel
+theorem leaf19 : PanelCheck 19 := by unfold PanelCheck; decide +kernel
+theorem leaf20 : PanelCheck 20 := by unfold PanelCheck; decide +kernel
+theorem leaf21 : PanelCheck 21 := by unfold PanelCheck; decide +kernel
+theorem leaf22 : PanelCheck 22 := by unfold PanelCheck; decide +kernel
+theorem leaf23 : PanelCheck 23 := by unfold PanelCheck; decide +kernel
+theorem leaf24 : PanelCheck 24 := by unfold PanelCheck; decide +kernel
+theorem leaf25 : PanelCheck 25 := by unfold PanelCheck; decide +kernel
+theorem leaf26 : PanelCheck 26 := by unfold PanelCheck; decide +kernel
+theorem leaf27 : PanelCheck 27 := by unfold PanelCheck; decide +kernel
+theorem leaf28 : PanelCheck 28 := by unfold PanelCheck; decide +kernel
+theorem leaf29 : PanelCheck 29 := by unfold PanelCheck; decide +kernel
+theorem leaf30 : PanelCheck 30 := by unfold PanelCheck; decide +kernel
+theorem leaf31 : PanelCheck 31 := by unfold PanelCheck; decide +kernel
+theorem leaf32 : PanelCheck 32 := by unfold PanelCheck; decide +kernel
+theorem leaf33 : PanelCheck 33 := by unfold PanelCheck; decide +kernel
+theorem leaf34 : PanelCheck 34 := by unfold PanelCheck; decide +kernel
+theorem leaf35 : PanelCheck 35 := by unfold PanelCheck; decide +kernel
+theorem leaf36 : PanelCheck 36 := by unfold PanelCheck; decide +kernel
+theorem leaf37 : PanelCheck 37 := by unfold PanelCheck; decide +kernel
+theorem leaf38 : PanelCheck 38 := by unfold PanelCheck; decide +kernel
+theorem leaf39 : PanelCheck 39 := by unfold PanelCheck; decide +kernel
+theorem leaf40 : PanelCheck 40 := by unfold PanelCheck; decide +kernel
+theorem leaf41 : PanelCheck 41 := by unfold PanelCheck; decide +kernel
+theorem leaf42 : PanelCheck 42 := by unfold PanelCheck; decide +kernel
+theorem leaf43 : PanelCheck 43 := by unfold PanelCheck; decide +kernel
+theorem leaf44 : PanelCheck 44 := by unfold PanelCheck; decide +kernel
+theorem leaf45 : PanelCheck 45 := by unfold PanelCheck; decide +kernel
+theorem leaf46 : PanelCheck 46 := by unfold PanelCheck; decide +kernel
+theorem leaf47 : PanelCheck 47 := by unfold PanelCheck; decide +kernel
+theorem leaf48 : PanelCheck 48 := by unfold PanelCheck; decide +kernel
+theorem leaf49 : PanelCheck 49 := by unfold PanelCheck; decide +kernel
+theorem leaf50 : PanelCheck 50 := by unfold PanelCheck; decide +kernel
+theorem leaf51 : PanelCheck 51 := by unfold PanelCheck; decide +kernel
+theorem leaf52 : PanelCheck 52 := by unfold PanelCheck; decide +kernel
+theorem leaf53 : PanelCheck 53 := by unfold PanelCheck; decide +kernel
+theorem leaf54 : PanelCheck 54 := by unfold PanelCheck; decide +kernel
+theorem leaf55 : PanelCheck 55 := by unfold PanelCheck; decide +kernel
+theorem leaf56 : PanelCheck 56 := by unfold PanelCheck; decide +kernel
+theorem leaf57 : PanelCheck 57 := by unfold PanelCheck; decide +kernel
+theorem leaf58 : PanelCheck 58 := by unfold PanelCheck; decide +kernel
+theorem leaf59 : PanelCheck 59 := by unfold PanelCheck; decide +kernel
+theorem leaf60 : PanelCheck 60 := by unfold PanelCheck; decide +kernel
+theorem leaf61 : PanelCheck 61 := by unfold PanelCheck; decide +kernel
+theorem leaf62 : PanelCheck 62 := by unfold PanelCheck; decide +kernel
+theorem leaf63 : PanelCheck 63 := by unfold PanelCheck; decide +kernel
+theorem leaf64 : PanelCheck 64 := by unfold PanelCheck; decide +kernel
+theorem leaf65 : PanelCheck 65 := by unfold PanelCheck; decide +kernel
+theorem leaf66 : PanelCheck 66 := by unfold PanelCheck; decide +kernel
+theorem leaf67 : PanelCheck 67 := by unfold PanelCheck; decide +kernel
+theorem leaf68 : PanelCheck 68 := by unfold PanelCheck; decide +kernel
+theorem leaf69 : PanelCheck 69 := by unfold PanelCheck; decide +kernel
+theorem leaf70 : PanelCheck 70 := by unfold PanelCheck; decide +kernel
+theorem leaf71 : PanelCheck 71 := by unfold PanelCheck; decide +kernel
+theorem leaf72 : PanelCheck 72 := by unfold PanelCheck; decide +kernel
+theorem leaf73 : PanelCheck 73 := by unfold PanelCheck; decide +kernel
+theorem leaf74 : PanelCheck 74 := by unfold PanelCheck; decide +kernel
+theorem leaf75 : PanelCheck 75 := by unfold PanelCheck; decide +kernel
+theorem leaf76 : PanelCheck 76 := by unfold PanelCheck; decide +kernel
+theorem leaf77 : PanelCheck 77 := by unfold PanelCheck; decide +kernel
+theorem leaf78 : PanelCheck 78 := by unfold PanelCheck; decide +kernel
+theorem leaf79 : PanelCheck 79 := by unfold PanelCheck; decide +kernel
+theorem leaf80 : PanelCheck 80 := by unfold PanelCheck; decide +kernel
+theorem leaf81 : PanelCheck 81 := by unfold PanelCheck; decide +kernel
+theorem leaf82 : PanelCheck 82 := by unfold PanelCheck; decide +kernel
+theorem leaf83 : PanelCheck 83 := by unfold PanelCheck; decide +kernel
+theorem leaf84 : PanelCheck 84 := by unfold PanelCheck; decide +kernel
+theorem leaf85 : PanelCheck 85 := by unfold PanelCheck; decide +kernel
+theorem leaf86 : PanelCheck 86 := by unfold PanelCheck; decide +kernel
+theorem leaf87 : PanelCheck 87 := by unfold PanelCheck; decide +kernel
+theorem leaf88 : PanelCheck 88 := by unfold PanelCheck; decide +kernel
+theorem leaf89 : PanelCheck 89 := by unfold PanelCheck; decide +kernel
+theorem leaf90 : PanelCheck 90 := by unfold PanelCheck; decide +kernel
+theorem leaf91 : PanelCheck 91 := by unfold PanelCheck; decide +kernel
+theorem leaf92 : PanelCheck 92 := by unfold PanelCheck; decide +kernel
+theorem leaf93 : PanelCheck 93 := by unfold PanelCheck; decide +kernel
+theorem leaf94 : PanelCheck 94 := by unfold PanelCheck; decide +kernel
+theorem leaf95 : PanelCheck 95 := by unfold PanelCheck; decide +kernel
+theorem leaf96 : PanelCheck 96 := by unfold PanelCheck; decide +kernel
+theorem leaf97 : PanelCheck 97 := by unfold PanelCheck; decide +kernel
+theorem leaf98 : PanelCheck 98 := by unfold PanelCheck; decide +kernel
+theorem leaf99 : PanelCheck 99 := by unfold PanelCheck; decide +kernel
 theorem compared : EndCheck allData 0 1600 :=
-  (@append allData 0 800 800 (@append allData 0 384 416 (@append allData 0 192 192 (@append allData 0 96 96 (@append allData 0 32 64 test0 (@append allData 32 32 32 test32 test64)) (@append allData 96 32 64 test96 (@append allData 128 32 32 test128 test160))) (@append allData 192 96 96 (@append allData 192 32 64 test192 (@append allData 224 32 32 test224 test256)) (@append allData 288 32 64 test288 (@append allData 320 32 32 test320 test352)))) (@append allData 384 192 224 (@append allData 384 96 96 (@append allData 384 32 64 test384 (@append allData 416 32 32 test416 test448)) (@append allData 480 32 64 test480 (@append allData 512 32 32 test512 test544))) (@append allData 576 96 128 (@append allData 576 32 64 test576 (@append allData 608 32 32 test608 test640)) (@append allData 672 64 64 (@append allData 672 32 32 test672 test704) (@append allData 736 32 32 test736 test768))))) (@append allData 800 384 416 (@append allData 800 192 192 (@append allData 800 96 96 (@append allData 800 32 64 test800 (@append allData 832 32 32 test832 test864)) (@append allData 896 32 64 test896 (@append allData 928 32 32 test928 test960))) (@append allData 992 96 96 (@append allData 992 32 64 test992 (@append allData 1024 32 32 test1024 test1056)) (@append allData 1088 32 64 test1088 (@append allData 1120 32 32 test1120 test1152)))) (@append allData 1184 192 224 (@append allData 1184 96 96 (@append allData 1184 32 64 test1184 (@append allData 1216 32 32 test1216 test1248)) (@append allData 1280 32 64 test1280 (@append allData 1312 32 32 test1312 test1344))) (@append allData 1376 96 128 (@append allData 1376 32 64 test1376 (@append allData 1408 32 32 test1408 test1440)) (@append allData 1472 64 64 (@append allData 1472 32 32 test1472 test1504) (@append allData 1536 32 32 test1536 test1568))))))
+  (@Slabs.append allData 0 800 800 (@Slabs.append allData 0 400 400 (@Slabs.append allData 0 192 208 (@Slabs.append allData 0 96 96 (@Slabs.append allData 0 48 48 (@Slabs.append allData 0 16 32 (bridge leaf0) (@Slabs.append allData 16 16 16 (bridge leaf1) (bridge leaf2))) (@Slabs.append allData 48 16 32 (bridge leaf3) (@Slabs.append allData 64 16 16 (bridge leaf4) (bridge leaf5)))) (@Slabs.append allData 96 48 48 (@Slabs.append allData 96 16 32 (bridge leaf6) (@Slabs.append allData 112 16 16 (bridge leaf7) (bridge leaf8))) (@Slabs.append allData 144 16 32 (bridge leaf9) (@Slabs.append allData 160 16 16 (bridge leaf10) (bridge leaf11))))) (@Slabs.append allData 192 96 112 (@Slabs.append allData 192 48 48 (@Slabs.append allData 192 16 32 (bridge leaf12) (@Slabs.append allData 208 16 16 (bridge leaf13) (bridge leaf14))) (@Slabs.append allData 240 16 32 (bridge leaf15) (@Slabs.append allData 256 16 16 (bridge leaf16) (bridge leaf17)))) (@Slabs.append allData 288 48 64 (@Slabs.append allData 288 16 32 (bridge leaf18) (@Slabs.append allData 304 16 16 (bridge leaf19) (bridge leaf20))) (@Slabs.append allData 336 32 32 (@Slabs.append allData 336 16 16 (bridge leaf21) (bridge leaf22)) (@Slabs.append allData 368 16 16 (bridge leaf23) (bridge leaf24)))))) (@Slabs.append allData 400 192 208 (@Slabs.append allData 400 96 96 (@Slabs.append allData 400 48 48 (@Slabs.append allData 400 16 32 (bridge leaf25) (@Slabs.append allData 416 16 16 (bridge leaf26) (bridge leaf27))) (@Slabs.append allData 448 16 32 (bridge leaf28) (@Slabs.append allData 464 16 16 (bridge leaf29) (bridge leaf30)))) (@Slabs.append allData 496 48 48 (@Slabs.append allData 496 16 32 (bridge leaf31) (@Slabs.append allData 512 16 16 (bridge leaf32) (bridge leaf33))) (@Slabs.append allData 544 16 32 (bridge leaf34) (@Slabs.append allData 560 16 16 (bridge leaf35) (bridge leaf36))))) (@Slabs.append allData 592 96 112 (@Slabs.append allData 592 48 48 (@Slabs.append allData 592 16 32 (bridge leaf37) (@Slabs.append allData 608 16 16 (bridge leaf38) (bridge leaf39))) (@Slabs.append allData 640 16 32 (bridge leaf40) (@Slabs.append allData 656 16 16 (bridge leaf41) (bridge leaf42)))) (@Slabs.append allData 688 48 64 (@Slabs.append allData 688 16 32 (bridge leaf43) (@Slabs.append allData 704 16 16 (bridge leaf44) (bridge leaf45))) (@Slabs.append allData 736 32 32 (@Slabs.append allData 736 16 16 (bridge leaf46) (bridge leaf47)) (@Slabs.append allData 768 16 16 (bridge leaf48) (bridge leaf49))))))) (@Slabs.append allData 800 400 400 (@Slabs.append allData 800 192 208 (@Slabs.append allData 800 96 96 (@Slabs.append allData 800 48 48 (@Slabs.append allData 800 16 32 (bridge leaf50) (@Slabs.append allData 816 16 16 (bridge leaf51) (bridge leaf52))) (@Slabs.append allData 848 16 32 (bridge leaf53) (@Slabs.append allData 864 16 16 (bridge leaf54) (bridge leaf55)))) (@Slabs.append allData 896 48 48 (@Slabs.append allData 896 16 32 (bridge leaf56) (@Slabs.append allData 912 16 16 (bridge leaf57) (bridge leaf58))) (@Slabs.append allData 944 16 32 (bridge leaf59) (@Slabs.append allData 960 16 16 (bridge leaf60) (bridge leaf61))))) (@Slabs.append allData 992 96 112 (@Slabs.append allData 992 48 48 (@Slabs.append allData 992 16 32 (bridge leaf62) (@Slabs.append allData 1008 16 16 (bridge leaf63) (bridge leaf64))) (@Slabs.append allData 1040 16 32 (bridge leaf65) (@Slabs.append allData 1056 16 16 (bridge leaf66) (bridge leaf67)))) (@Slabs.append allData 1088 48 64 (@Slabs.append allData 1088 16 32 (bridge leaf68) (@Slabs.append allData 1104 16 16 (bridge leaf69) (bridge leaf70))) (@Slabs.append allData 1136 32 32 (@Slabs.append allData 1136 16 16 (bridge leaf71) (bridge leaf72)) (@Slabs.append allData 1168 16 16 (bridge leaf73) (bridge leaf74)))))) (@Slabs.append allData 1200 192 208 (@Slabs.append allData 1200 96 96 (@Slabs.append allData 1200 48 48 (@Slabs.append allData 1200 16 32 (bridge leaf75) (@Slabs.append allData 1216 16 16 (bridge leaf76) (bridge leaf77))) (@Slabs.append allData 1248 16 32 (bridge leaf78) (@Slabs.append allData 1264 16 16 (bridge leaf79) (bridge leaf80)))) (@Slabs.append allData 1296 48 48 (@Slabs.append allData 1296 16 32 (bridge leaf81) (@Slabs.append allData 1312 16 16 (bridge leaf82) (bridge leaf83))) (@Slabs.append allData 1344 16 32 (bridge leaf84) (@Slabs.append allData 1360 16 16 (bridge leaf85) (bridge leaf86))))) (@Slabs.append allData 1392 96 112 (@Slabs.append allData 1392 48 48 (@Slabs.append allData 1392 16 32 (bridge leaf87) (@Slabs.append allData 1408 16 16 (bridge leaf88) (bridge leaf89))) (@Slabs.append allData 1440 16 32 (bridge leaf90) (@Slabs.append allData 1456 16 16 (bridge leaf91) (bridge leaf92)))) (@Slabs.append allData 1488 48 64 (@Slabs.append allData 1488 16 32 (bridge leaf93) (@Slabs.append allData 1504 16 16 (bridge leaf94) (bridge leaf95))) (@Slabs.append allData 1536 32 32 (@Slabs.append allData 1536 16 16 (bridge leaf96) (bridge leaf97)) (@Slabs.append allData 1568 16 16 (bridge leaf98) (bridge leaf99))))))))
 end Slabs
 end
 
@@ -4772,4 +4695,4 @@ theorem keccakF_xor_and_circuit_ge_1621
   exact sufficient Window.complete g a0 b0 a b c0 c hcirc
 end
 
-end B_2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263
+end B_a380c30630b5e485e7999e63c8c432615f981e730c2687649e8d9d9988538a2f

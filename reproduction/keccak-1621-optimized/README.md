@@ -1,50 +1,62 @@
-# A faster Lean proof of the 1,621-AND bound for Keccak-f[1600]
+# A Lean proof of the 1,621-AND bound for Keccak-f[1600]
 
-The [Lean theorem](Candidate.lean#L4752) says that every chronological XOR-AND circuit computing the full 24-round EthLib permutation on every input uses at least 1,621 binary AND gates. This revision of [PR #950](https://github.com/MuncleUscles/keccak-proving/pull/950) keeps the exact statement and the same rank certificate.
+The [Lean theorem](Candidate.lean#L4675) states that every chronological XOR-AND circuit computing all 1,600 bits of the 24-round EthLib permutation on every input needs at least 1,621 binary AND gates. This revision of [PR #950](https://github.com/MuncleUscles/keccak-proving/pull/950) uses the same statement and rank certificate. The numerical bound is due to [PR #257](https://github.com/MuncleUscles/keccak-proving/pull/257).
 
-**Local result on 14 December 2026.** Compilation took 13m 44s and the first independent replay took 13m 11s. The first two checkers accepted the same export. Their times, together with compilation and export, already exceed the shared [2,400-second deadline](https://github.com/MuncleUscles/pnp.fun/blob/e204198e7189fc48569d4cdd5b3ca55501d00057/scripts/verify_full_lean.py#L43). Four more checkers and a semantic audit belong to a full hosted run. This package records a local result only.
+**Local result on 14 December 2026.** Compilation took **7m 22s** and the first replay took **6m 47s**, for **14m 09s combined**. That is 19.6% less time than the first ARM run in the table below. CPU placement and machine load varied between runs. The first checker and the semantic audit passed. Five checkers remain unmeasured for the full export. This is a research artifact without hosted verification or a milestone claim.
 
 ## Timing
 
-Times are in seconds on an i9-13900HX under WSL. Other work ran on the machine during some measurements. The second checker ran separately on the same export. Its time overlapped the end of the first replay and the audit. The [worker runs the checkers in sequence](https://github.com/MuncleUscles/pnp.fun/blob/e204198e7189fc48569d4cdd5b3ca55501d00057/scripts/verify_full_lean.py#L236-L258), so the sum of individual durations helps estimate its workload. Actual hosted performance is unknown.
+Elapsed seconds on a shared ARM64 Cortex-X925 machine, with each run limited to two CPUs. The separate target check and matrix dump are local sanity checks. The subtotal includes only the four timing columns from compile through baseline and audit.
 
-| Phase | [Original version](https://github.com/evgk/keccak-proving/blob/8f6422d788bb0869af42ad9e31af1fa233f93d7f/reproduction/keccak-1621-v7/measurements/timings.json) | Optimized |
-| --- | ---: | ---: |
-| Lean compilation with trust level zero | 3398.766 | 823.958 |
-| Export | Unrecorded | 68.711 |
-| leanchecker | 2777.824 | 791.460 |
-| leanchecker-paranoid | 3562.235 | 840.037 |
-| Baseline and semantic audit | 124.926 | 102.877 |
+| Version | Compile | Export | First replay | Baseline + audit | Compile + first | Subtotal |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Shared rounds and selective transforms | 552.726 | 67.467 | 504.442 | 90.467 | 1057.168 | 1215.102 |
+| Expand reads, projections and bit permutations | 510.743 | 67.154 | 473.520 | 90.239 | 984.263 | 1141.656 |
+| Fold parities, streamline row declarations and simplify the input | 446.918 | 66.655 | 424.127 | 89.011 | 871.045 | 1026.711 |
+| Count masks directly and specialize column reads | 452.771 | 65.911 | 420.094 | 60.015 | 872.865 | 998.791 |
+| Join 64 columns and transpose once per group | 497.108 | 65.335 | 448.024 | 58.562 | 945.132 | 1069.029 |
+| Keep the join and read short fragments directly | 421.860 | 66.064 | 429.194 | 58.252 | 851.054 | 975.370 |
+| Share the final lookup over each set of 16 outputs | 446.921 | 66.076 | 386.281 | 58.565 | 833.202 | 957.843 |
+| Encode the output words in four pieces (CPUs 6 and 7) | 508.391 | 31.807 | 410.085 | 53.341 | 918.476 | 1003.624 |
+| Repeat the shared lookup on CPUs 18 and 19 | 398.380 | 65.266 | 368.076 | 58.457 | 766.456 | 890.179 |
+| Repeat the four-piece version on CPUs 18 and 19 (alternate) | 417.238 | 31.175 | 358.944 | 52.523 | 776.182 | 859.880 |
+| Transform upward and read 16 separate fields | 461.899 | 31.593 | 420.378 | 52.672 | 882.277 | 966.542 |
+| Mask before shifting and group the last three fields (PR) | 442.435 | 31.070 | 407.006 | 51.735 | 849.441 | 932.246 |
 
-Compilation and the first replay together fell from 6,176.590 to 1,615.418 seconds, a 73.8% reduction. Compilation, export and the first two checks total 2,524.166 seconds (42m 04s). The [full measurement record](measurements/timings.json) also lists the separate local target check and matrix dump. The original artifact passed all six replays. We did not run the last four on this revision. See the [optimization history and 13 further experiments](measurements/experiments.md).
+Compilation, export, the first checker, baseline generation and audit took **932.246 seconds (15m 32s)** in total. That leaves 1,467.754 seconds for five more checkers plus container overhead under the [shared 2,400-second limit](https://github.com/MuncleUscles/pnp.fun/blob/90a21d18db29f5316850f09b639d300b5b8bf1c6/scripts/verify_full_lean.py#L43-L45). The five remaining checkers would need to average under 293.6 seconds at these speeds. The [v7 verifier](https://github.com/MuncleUscles/pnp.fun/blob/90a21d18db29f5316850f09b639d300b5b8bf1c6/scripts/verify_full_lean.py#L578) [runs all six in sequence](https://github.com/MuncleUscles/pnp.fun/blob/90a21d18db29f5316850f09b639d300b5b8bf1c6/scripts/verify_full_lean.py#L355-L375). Each starts in a [fresh container](https://github.com/MuncleUscles/pnp.fun/blob/90a21d18db29f5316850f09b639d300b5b8bf1c6/scripts/verify_full_lean.py#L137-L156) with the same proof data. No checker inherits the reductions performed by another.
+
+The alternate proof has the lowest measured subtotal, **859.880 seconds (14m 20s)**. It folds selected parities downward. Some of its right shifts produce very large quotients. On the first 32 numerical batches, Nanoda took 16.95 seconds with those folds and 3.95 seconds with the masked reads in this PR. The first checker took 1.44 and 1.61 seconds respectively. These samples exclude the column joins and the rank argument. In the primary proof the coefficient reads bound the quotient to 64 or 192 bits. Large shifts remain in the later column transforms. Nanoda has passed small samples only.
+
+[Alternate proof and timings](alternate/README.md) · [Checker comparison](measurements/comparison.md) · [Full measurement record](measurements/timings.json) · [Experiment log](measurements/experiments.md) · [Run log](measurements/replay.log)
+
+The first row uses the same proof as the 1,828.498-second compile and first replay on the i9 under WSL. The [current configuration](https://github.com/MuncleUscles/keccak-proving/blob/6cbf0a75247ad2292728b58f814d8e15d5d3abdd/.open-math/open.json#L7-L11) advances the protocol since measurement. The policy and Dockerfile are byte-identical across the two pins. The updated verifier accepted the submission format. Its [audit code](https://github.com/MuncleUscles/pnp.fun/blob/90a21d18db29f5316850f09b639d300b5b8bf1c6/lean/full_lean/audit_driver.py) gave [identical reports](measurements/audit-recheck.txt) on both archived exports and their original baselines. The instructions below pin the measured version. The [compiler retained for diagnostics](https://github.com/MuncleUscles/pnp.fun/blob/90a21d18db29f5316850f09b639d300b5b8bf1c6/scripts/verify_full_lean.py#L228-L231) cannot share reductions with the kernel containers. The [module schedule](https://github.com/MuncleUscles/pnp.fun/blob/90a21d18db29f5316850f09b639d300b5b8bf1c6/scripts/verify_full_lean.py#L613-L631) compiles accepted dependencies once per job and [exports their targets with the root](https://github.com/MuncleUscles/pnp.fun/blob/90a21d18db29f5316850f09b639d300b5b8bf1c6/scripts/verify_full_lean.py#L500-L517). This proof is standalone.
 
 ## How to review the proof
 
-1. [Cancel the last gates](Candidate.lean#L4128). If the circuit uses at most 1,620 AND gates, a nonzero linear combination of its 1,600 outputs cancels every gate after the first 21. There are at most 1,599 such gates. The remaining function has degree at most 22.
-2. [Restrict the input](Candidate.lean#L679). Vary the low 26 bits of the first lane, put 2 in the second lane and zero the other lanes. The proof [connects these inputs and the bit-vector implementation to the full permutation in EthLib](Candidate.lean#L4288-L4316).
-3. [Compute the coefficients](Candidate.lean#L4744). Evaluate all 67,108,864 inputs in 8,192 batches. After 13 axes of the Boolean transform, keep 16 coefficients per output bit and batch. Join 128 batches over seven further axes and retain 457 coefficients per output bit and group. The last six axes combine the 64 groups.
-4. [Check the rank](Candidate.lean#L3988). The 1,600 chosen coefficients of degree at least 23 form an invertible matrix over the two-element field. [Separation](Candidate.lean#L4105) forces the output mask from step 1 to vanish, a contradiction.
+1. [Cancel a suffix of the circuit](Candidate.lean#L4077). If the circuit uses at most 1,620 AND gates, there are at most 1,599 after the first 21. Some nonzero linear combination of the 1,600 outputs cancels all these later gates. The remaining function has degree at most 22. The [mask-counting argument](Candidate.lean#L161) makes this step explicit.
+2. [Restrict the input](Candidate.lean#L564). Vary the low 26 bits of the first lane, put 2 in the second lane and zero the other lanes. Check the [connection to the EthLib permutation](Candidate.lean#L4232).
+3. [Compute the coefficients](Candidate.lean#L4667). All 67,108,864 inputs are evaluated. The proof identifies the retained bits with the Boolean coefficients on the restriction.
+4. [Check the rank](Candidate.lean#L3945). The 1,600 selected coefficients of degree at least 23 form an invertible matrix over the two-element field. [Separation](Candidate.lean#L4055) forces the output mask from step 1 to vanish, a contradiction.
 
-## What changed
+## Implementation
 
-- Each lane holds 64 blocks of 8,192 bits. A block gives the same bit position for every input in the batch. Rotations move whole blocks. A [width invariant](Candidate.lean#L2548) bounds each lane by 524,288 bits, eliminating one mask from each nonzero rotation. The zero rotation simply returns its input. [Fixed lane complements](Candidate.lean#L2304) simplify χ.
-- [Direct calls](Candidate.lean#L2615) pass 25 lane values to the next round. [Flow.chain_eq and Flow.exactness](Candidate.lean#L2866) check the order of all 24 round constants and the equality with the original evaluation. Only the 13 varying high bits of the first lane need broadcasting.
-- [Scatter.linear](Candidate.lean#L1723) justifies packing the selected coefficients at 19-bit intervals. The proof checks each of the 1,024 selected positions and the support mask, then uses preservation of bitwise OR. The [column reader](Candidate.lean#L3163) uses seven fixed levels to join 256-bit slices.
-- [The row generator](Candidate.lean#L2889) prepares one batch ahead while Lean checks the current one. Each proposed table has a separate equality proof verified by kernel reduction. The proof is independent of the C++ calculation and the saved binary matrix.
+Each packed natural number stores one lane from 8,192 states in adjacent 64-bit cells. A width invariant lets us rotate the cells with a mask, multiplication, addition and a right shift of at most 63 bits. The 24 rounds use fixed masks and pass their lanes directly. Lean checks the expanded expression against the reference by reflexivity. A closed formula generates the initial labels. The kernel checks each of the 8,192 batches separately, so the generator can skip compiling their constants individually.
+
+An upward Boolean transform processes all 13 axes. The reader masks each desired interval before shifting it down. Thirteen intervals hold one 64-bit field apiece. One interval holds the last three adjacent fields. Lean proves this is equivalent to the original sixteen reads. The join handles all 64 output coordinates of one lane at a time. It postpones their permutation until after the seven-axis transform over 128 batches. A separate equality lets the final comparison read one 16-output fragment directly, without reconstructing the other three. The last stage shares a single lookup across all sixteen outputs stored in that fragment. Each saved natural number is an expression joining four chunks of at most 3,328 bits. Shorter literals reduce the cost of decimal conversion during export and parsing. Lean checks the assembled words against the computation. The result combines 64 groups of 457 bits per output. The proof counts output masks and suffix masks directly and uses the Boolean degree bound on the remaining prefix.
+
+[Rotation formula](Candidate.lean#L2432) · [Width proof](Candidate.lean#L2437) · [Round correctness](Candidate.lean#L2791) · [Round expansion](Candidate.lean#L2805) · [Selection proof](Candidate.lean#L1486) · [Table generator](Candidate.lean#L3447) · [Column reader](Candidate.lean#L3041) · [Final row comparison](Candidate.lean#L4552)
 
 ## Verification and reproduction
 
-The [audit](measurements/report.json) matches the [enrolled statement](https://github.com/MuncleUscles/keccak-proving/blob/1ecb067d6eddaf4a6dd43646b992f0e92009467b/.open-math/open-policy.json#L50-L56) exactly. It found 7,329 canonical bytes, no local definitions in the statement, and only `propext`, `Classical.choice` and `Quot.sound` as axioms. See [the canonical text](measurements/statement.txt) and [the original run log](measurements/replay.log).
+The [semantic audit](measurements/report.json) matches the [enrolled statement](https://github.com/MuncleUscles/keccak-proving/blob/72cbae1d1ccc59723c18fb28628fa96125480f65/.open-math/open-policy.json#L50-L56). It found 7,329 canonical bytes, zero local definitions and exactly three axioms, `propext`, `Classical.choice` and `Quot.sound`. See [the canonical text](measurements/statement.txt). The proof contains 242,464 UTF-8 source bytes and occupies 247,800 bytes.
 
-The procedure below uses Python 3.12, Lean 4.36.0, the [track's EthLib pin](https://github.com/MuncleUscles/keccak-proving/blob/1ecb067d6eddaf4a6dd43646b992f0e92009467b/.open-math/open-policy.json#L19-L24) and the [pinned tools](https://github.com/MuncleUscles/pnp.fun/blob/e204198e7189fc48569d4cdd5b3ca55501d00057/github/FullLeanV7.Dockerfile). The measurement used pnp.fun commit `4990e5ece1aba32062c71b1264b27c75ac70ccbf`. The script also accepts the current track pin `e204198e7189fc48569d4cdd5b3ca55501d00057`. The `lean` and `scripts` trees are identical at those commits. Both assembled the same bytes. The verifier image uses a newer EthLib revision (`7e6e4b91`). We compared the imported EthLib modules at both revisions. Their sources and local build outputs matched.
-
-Use an isolated build environment with `leanexport`, `leanchecker` and `leanchecker-paranoid` on PATH. The source includes Lean elaborators. Start in this directory.
+Use Python 3.12, Lean 4.36.0, the [track's EthLib pin](https://github.com/MuncleUscles/keccak-proving/blob/72cbae1d1ccc59723c18fb28628fa96125480f65/.open-math/open-policy.json#L19-L24) and the [pinned tools](https://github.com/MuncleUscles/pnp.fun/blob/05a99f553d7919ce0cb8f4b60ce76d6614269d97/github/FullLeanV7.Dockerfile). Start in this directory in an isolated build environment with `leanexport` and `leanchecker` on PATH. The proof includes Lean elaborators. The script verifies the bundle digest and reassembles its source with the [pinned verifier](https://github.com/MuncleUscles/keccak-proving/blob/72cbae1d1ccc59723c18fb28628fa96125480f65/.open-math/open.json#L7-L10).
 
 ```bash
 sha256sum --check SHA256SUMS
 proof_dir="$PWD"
 git clone https://github.com/MuncleUscles/pnp.fun.git pnp
-git -C pnp checkout --detach e204198e7189fc48569d4cdd5b3ca55501d00057
+git -C pnp checkout --detach 05a99f553d7919ce0cb8f4b60ce76d6614269d97
 python3 replay.py --pnp "$proof_dir/pnp" --prepare-only
 git clone https://github.com/ethereum/EthLib.git EthLib
 git -C EthLib checkout --detach 212d502f4cdecf59985e427a7c31e5a623be5416
@@ -53,10 +65,10 @@ lake exe cache get
 lake build EthLib.Cryptography.Proofs.Hash.Keccak.Permutation \
   EthLib.Cryptography.Proofs.Hash.Keccak.Rounds \
   EthLib.Cryptography.Proofs.Hash.Keccak.State
-lake env python3 "$proof_dir/replay.py" --pnp "$proof_dir/pnp" --two
+lake env python3 "$proof_dir/replay.py" --pnp "$proof_dir/pnp" --first
 ```
 
-Use a fresh `--work` directory for each build. The script checks assembly, compiles with `--trust=0 -j2`, checks the target and compares the matrix bytes. With `--two` it replays the first two checkers sequentially and runs the audit. Use `--first` for a single replay or `--full` for all six. The remaining tools for a full run are `lean4lean`, `nanoda_bin`, `con-leche` and `con-ron`. The measured export is 217,368,071 bytes. Each local run regenerates its own export. Lean may warn about simplification of large powers or an unused proposition binder in the target check.
+Use a fresh `--work` directory for each build. The script checks assembly, compiles with `--trust=0 -j2`, checks the target and compares the matrix bytes. With `--first` it replays `leanchecker` and runs the audit. `--full` additionally requires `leanchecker-paranoid`, `lean4lean`, `nanoda_bin`, `con-leche` and `con-ron`. The measured export is 168,907,685 bytes. Each run regenerates its own export. Lean may warn about simplification of a large power or an unused proposition binder.
 
 ### Independent numerical check
 
