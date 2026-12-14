@@ -1,0 +1,101 @@
+{
+  "schema_version": 3,
+  "problem": "keccak-proving",
+  "kind": "lemma",
+  "title": "Optimize the Lean proof of the 1,621-AND lower bound for 24-round Keccak-f[1600]",
+  "claim": "Every chronological XOR-AND circuit computing all 1,600 outputs of the 24-round EthLib Keccak-f[1600] permutation on every input uses at least 1,621 binary AND gates. The model allows affine combinations and reuse of earlier gates. The Lean theorem keccakF_xor_and_circuit_ge_1621 has the enrolled statement. This revision of #950 provides a faster implementation of the same proof.",
+  "novelty": "This is an optimization of #950, which timed out on the hosted verifier. The mathematical result and the matrix are unchanged. The numerical bound is due to #257. The optimization keeps all 67,108,864 evaluations and the full-rank argument inside the proof.\n\nWe store each lane in 64 adjacent blocks, with one bit from each of 8,192 states per block. A width invariant removes a mask from each nonzero rotation and makes the zero rotation an identity. A fixed pattern of lane complements simplifies χ. The round passes the 25 lanes directly to the next round. A checked chain fixes the order of the 24 constants.\n\nAfter the first 13 axes of the Boolean transform, the proof keeps 16 coefficients per output bit. It overlays the selected positions at 19-bit intervals. An OR-preservation lemma, a check of all 1,024 selected positions and an exact support mask justify the packing for arbitrary inputs. The column reader joins 128 batches over seven fixed levels. While Lean checks one batch, a task prepares the next batch's proposed values. Separate kernel equality proofs verify every table.\n\nOn an i9-13900HX under WSL, local compilation fell from 3,398.766 to 823.958 seconds and leanchecker from 2,777.824 to 791.460 seconds. Other local work overlapped some runs. No hosted acceptance or new mathematical priority is claimed.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/950",
+      "relationship": "Our original Lean certificate used the same 26-variable restriction and the same 1,600 rows. The hosted run timed out. This revision changes the evaluation, packing and generation of the proof while preserving the exact theorem. We make no separate claim for the earlier mathematics."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/257",
+      "relationship": "longbds0108 established the numerical 1,621 bound on a 26-variable restriction. The present proof connects the full permutation, coefficient extraction and exact rank check to the unrestricted circuit theorem in Lean. Earlier formal proposals include WBMST’s #475, akwayi20’s #593 and its repair #660 by baka13, and tiVan0’s #721. See also the staged #794 and #845. Priority for the numerical result and earlier methods remains with their authors."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/826",
+      "relationship": "Our #826 supplies the filtration and circuit interface. Our #934 establishes 1,616 using a smaller restriction and a different coefficient projection. Our #855 discusses sample requirements. The present optimization retains the complete 26-variable calculation of #950."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/476",
+      "relationship": "using-system proved the full-round 1,613 bound. This proof adapts the Boolean cube, coefficient, bit-plane and triangular span arguments and uses a packed layout for a larger restriction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/519",
+      "relationship": "sofakingdom82 developed the wire and suffix cancellation arguments and the prefix degree method underlying the proof reused through #826. We apply these arguments to a rank certificate for the exact milestone. The related multiplier argument of #511 is acknowledged in the Lean source."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/511",
+      "relationship": "sofakingdom82 introduced a multiplier criterion and prefix saturation for 1,614. The filtration used here extends those lemmas. This certificate needs only the ordinary degree consequence."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/404",
+      "relationship": "The correspondence between the bit-vector round and EthLib adapts acastellana’s lane-by-lane argument. We check all 24 rounds together with the input restriction and the complete output bit interface."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/keccak-proving/pull/10",
+      "relationship": "MuncleUscles supplied the Bound24 bit-vector model, scalar encoding and wire identities used in the EthLib correspondence."
+    }
+  ],
+  "research_direction": "Unrestricted XOR-AND lower bounds for the complete EthLib Keccak-f[1600] permutation.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/950",
+        "title": "Prove the 1,621-AND lower bound for 24-round EthLib Keccak-f[1600] by a kernel-checked full-rank certificate",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Our original Lean certificate used the same 26-variable restriction and the same 1,600 rows. The hosted run timed out. This revision changes the evaluation, packing and generation of the proof while preserving the exact theorem. We make no separate claim for the earlier mathematics.",
+        "priority_evidence": "PR #950 published the first version of this proof at 51d3214b799523424532c2a3750b892b926891ba on 13 December 2026. Its hosted result was a timeout."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/257",
+        "title": "All 24 rounds of Keccak-f[1600] need at least 1,621 binary AND gates",
+        "authors": [
+          "longbds0108"
+        ],
+        "relationship": "longbds0108 established the numerical 1,621 bound on a 26-variable restriction. The present proof connects the full permutation, coefficient extraction and exact rank check to the unrestricted circuit theorem in Lean. Earlier formal proposals include WBMST’s #475, akwayi20’s #593 and its repair #660 by baka13, and tiVan0’s #721. See also the staged #794 and #845. Priority for the numerical result and earlier methods remains with their authors.",
+        "priority_evidence": "PR #257 merged into research on 2026-12-07 at 2c726c57e."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/826",
+        "title": "Prove a 1,614-AND lower bound for 24-round EthLib Keccak-f[1600] via weighted degree",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "Our #826 supplies the filtration and circuit interface. Our #934 establishes 1,616 using a smaller restriction and a different coefficient projection. Our #855 discusses sample requirements. The present optimization retains the complete 26-variable calculation of #950.",
+        "priority_evidence": "PR #826 merged into research on 2026-12-13 at d428e1a5e."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/keccak-proving/pull/476",
+        "title": "Formal 1,613-AND lower bound for 24-round Keccak-f[1600]",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "using-system proved the full-round 1,613 bound. This proof adapts the Boolean cube, coefficient, bit-plane and triangular span arguments and uses a packed layout for a larger restriction.",
+        "priority_evidence": "PR #476 was merged into the research branch on 2026-12-10 at df4551f8b."
+      }
+    ],
+    "discovery_basis": "We profiled and optimized evgk's Lean submission #950 after its hosted timeout. The proof still uses the suffix cancellation and degree argument of #826. The same coefficients separate all nonzero linear combinations of the 1,600 outputs on the 26-variable restriction of #257. The attached artifact checks the correspondence with EthLib, every generated table and the rank calculation in Lean. A separate scalar C++ computation regenerated all 1,600 rows. The linked timing record distinguishes this revision from the previous six-checker replay."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/keccak-f1600-24r-1621-optimized.json",
+    "reproduce": "Run pnp check research/submissions/keccak-f1600-24r-1621-optimized.json --lean for the bounded check. The shared deadline is likely to expire on comparable hardware. For an unrestricted local replay use https://github.com/evgk/keccak-proving/tree/faac7dae6396b9358a0717a6f6c03ce8e2be9cc2/reproduction/keccak-1621-optimized and follow the README. See Flow.exactness, Scatter.linear, Official.perm, Window.complete, Trial.invertible and Window.hard. The 7,329-byte statement has hash c84700c9a1ce8ae8e338daf53915652ef51dc869059a9a792951bd7bc859708a. The independent calculation and Lean extraction agree on all 326,400 matrix bytes with SHA-256 33ebce0869c44508f62723f99cfbec2ab65fd85afb120e76c60142a36932c205."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex working with evgk optimized the 26-variable proof in #950, proved the packed permutation and coefficient routing correct, timed kernel replays and regenerated the matrix independently. We retain the contributions of MuncleUscles, acastellana, using-system and sofakingdom82, the numerical result of longbds0108 and the attribution in the source and prior art."
+  },
+  "limitations": "The theorem bounds binary AND gates for the complete permutation. Tightness, gas costs and fixed-length hash lower bounds are outside its scope. At local speeds, compilation (823.958 s), export (68.711 s) and the first two kernel replays (791.460 s and 840.037 s) together take 2,524.166 s in sequence. That exceeds the 2,400-second shared deadline even before the other four replays and the audit. The current revision passed the exact target check, the semantic audit and both leanchecker and leanchecker-paranoid on the same export. The earlier six-checker result applies only to #950. We did not run the other four checkers on this optimized artifact."
+}
