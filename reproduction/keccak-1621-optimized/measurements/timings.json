@@ -1,0 +1,38 @@
+{
+  "local": true,
+  "hosted_verified": false,
+  "machine": "i9-13900HX WSL",
+  "unit": "seconds",
+  "replays_completed": [
+    "leanchecker",
+    "leanchecker-paranoid"
+  ],
+  "statement_sha256": "c84700c9a1ce8ae8e338daf53915652ef51dc869059a9a792951bd7bc859708a",
+  "bundle_sha256": "2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263",
+  "export_sha256": "bd1ece508ccfb9663532f41514b2e097993c7e93afffc3b3c9055300ec086a36",
+  "export_bytes": 217368071,
+  "matrix_sha256": "33ebce0869c44508f62723f99cfbec2ab65fd85afb120e76c60142a36932c205",
+  "matrix_bytes": 326400,
+  "elapsed": {
+    "compile": 823.958,
+    "typecheck": 0.971,
+    "dump": 1.969,
+    "export": 68.711,
+    "leanchecker": 791.46,
+    "baseline": 69.695,
+    "audit": 33.182,
+    "leanchecker-paranoid": 840.037
+  },
+  "full_runner": false,
+  "local_phase_sums_seconds": {
+    "compile_export_and_first_two": 2524.166,
+    "with_baseline_and_audit": 2627.043,
+    "extra_local_target_check_and_dump": 2.94
+  },
+  "note": "Each phase reports elapsed seconds. The second checker ran on the same export and overlapped the end of the first replay and the audit. The sums show the cost of executing those phases sequentially at the measured speeds. The four remaining checkers were not run for this revision.",
+  "shared_deadline_seconds": 2400,
+  "lean_version": "4.36.0",
+  "measured_pnp_commit": "4990e5ece1aba32062c71b1264b27c75ac70ccbf",
+  "track_pnp_commit": "e204198e7189fc48569d4cdd5b3ca55501d00057",
+  "track_ethlib_commit": "212d502f4cdecf59985e427a7c31e5a623be5416"
+}

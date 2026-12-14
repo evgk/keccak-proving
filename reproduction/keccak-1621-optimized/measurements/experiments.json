@@ -1,0 +1,123 @@
+{
+  "unit": "seconds",
+  "scope": "80 numerical batch equalities in Lean and leanchecker",
+  "batches": 80,
+  "states_per_batch": 8192,
+  "batch_index": "(8109 + 37*i) % 8192",
+  "replay_repeat_order": [
+    "forward",
+    "reverse",
+    "forward",
+    "reverse"
+  ],
+  "variants": [
+    {
+      "name": "FastJoin",
+      "description": "Baseline using direct calls between rounds",
+      "compile": 7.309,
+      "leanchecker": 6.436,
+      "additional_replays": [
+        6.838,
+        6.707,
+        6.695,
+        6.536
+      ]
+    },
+    {
+      "name": "SeedOnly",
+      "description": "Pass the starting lanes directly",
+      "compile": 7.16,
+      "leanchecker": 6.449
+    },
+    {
+      "name": "SinkOnly",
+      "description": "Pack the final lanes directly",
+      "compile": 7.087,
+      "leanchecker": 6.451
+    },
+    {
+      "name": "PlainSink",
+      "description": "Skip final lane complements before extraction",
+      "compile": 7.081,
+      "leanchecker": 6.439
+    },
+    {
+      "name": "BalancedEnd",
+      "description": "Balance output packing and use direct inputs with no final complements",
+      "compile": 7.165,
+      "leanchecker": 6.256,
+      "additional_replays": [
+        6.615,
+        6.601,
+        6.495,
+        6.506
+      ]
+    },
+    {
+      "name": "ExactFirst",
+      "description": "Substitute the starting state in round one",
+      "compile": 7.17,
+      "leanchecker": 6.404
+    },
+    {
+      "name": "EarlyFirst",
+      "description": "Simplify constant expressions in round one",
+      "compile": 7.095,
+      "leanchecker": 6.417
+    },
+    {
+      "name": "EarlyWide",
+      "description": "Inline the simplified first round",
+      "compile": 7.142,
+      "leanchecker": 6.468
+    },
+    {
+      "name": "ReadyMask",
+      "description": "Give the rotation masks separate names",
+      "compile": 7.293,
+      "leanchecker": 6.489
+    },
+    {
+      "name": "EarlyStream",
+      "description": "Inline the five column parities",
+      "compile": 7.204,
+      "leanchecker": 6.38,
+      "additional_replays": [
+        6.682,
+        6.714,
+        6.657,
+        6.582
+      ]
+    },
+    {
+      "name": "LeanState",
+      "description": "Inline the five corrections in the mixing step",
+      "compile": 7.102,
+      "leanchecker": 6.398
+    },
+    {
+      "name": "LeanRound",
+      "description": "Specialize the return type of the round function",
+      "compile": 7.235,
+      "leanchecker": 6.336,
+      "additional_replays": [
+        6.66,
+        6.661,
+        6.703,
+        6.538
+      ]
+    },
+    {
+      "name": "PairedRC",
+      "description": "Combine two rounds per function call",
+      "compile": 7.466,
+      "leanchecker": 6.622
+    },
+    {
+      "name": "FullRamp",
+      "description": "Expand the input bits with fixed shifts",
+      "compile": 7.479,
+      "leanchecker": 7.151
+    }
+  ]
+}

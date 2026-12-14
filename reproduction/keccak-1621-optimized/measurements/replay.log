@@ -1,0 +1,29 @@
+Checked standalone source and target 2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263
+Running lean --trust=0 -j2
+Candidate.lean:2521:44: warning: exponent 524288 exceeds the threshold 256, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+Candidate.lean:2528:54: warning: exponent 8192 exceeds the threshold 256, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+Candidate.lean:2539:4: warning: exponent 8192 exceeds the threshold 256, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+lean finished in 823.958s
+Running lean --trust=0 -j1
+CheckTarget.lean:9:5: warning: Variable name `hcirc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hcirc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+'B_2f56a8e05b707be46157aacfd492e19bf0b0f9621e385576ce130e2f411a9263.keccakF_xor_and_circuit_ge_1621' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Exact target and allowed axioms checked
+lean finished in 0.971s
+Running lean --run dump.lean
+Wrote 326400 bytes
+lean finished in 1.969s
+Running leanexport Candidate --
+leanexport finished in 68.711s
+Local export SHA256 bd1ece508ccfb9663532f41514b2e097993c7e93afffc3b3c9055300ec086a36
+Running leanchecker --silent --from-export
+leanchecker finished in 791.46s
+Running lean --run pnp/lean/full_lean/ExportBaseline.lean
+lean finished in 69.695s
+leanchecker and the local semantic audit passed for c84700c9a1ce8ae8e338daf53915652ef51dc869059a9a792951bd7bc859708a
