@@ -1,0 +1,33 @@
+{
+  "label": "1,621 full 26-variable cube",
+  "inputs": 67108864,
+  "matrix_rows": 1600,
+  "bundle_sha256": "2b0dc66b18349e6cb2ef7f83b05b6b6930574be222e17942af03b2832e39e0ad",
+  "statement_hash": "c84700c9a1ce8ae8e338daf53915652ef51dc869059a9a792951bd7bc859708a",
+  "export_sha256": "d063bff7b237b8983458223c0b31ef1904125d41ec31cd59536c4aa91936503e",
+  "export_bytes": 151176570,
+  "ndjson_lines": 1714685,
+  "elapsed_seconds": {
+    "compile": 402.12,
+    "export": 23.982,
+    "leanchecker": 335.885,
+    "baseline": 33.971,
+    "audit": 14.644
+  },
+  "compile_and_first_seconds": 738.005,
+  "one_checker_subtotal_seconds": 810.602,
+  "six_checker_phase_sum_seconds": null,
+  "matrix_sha256": "9036674dc6f2789d39801a41c3dbb7965edbdf7b4673b42b29dad3b3f9db5552",
+  "matrix_bytes": 326400,
+  "statement_text_sha256": "62987994dbc5b397c9ace1478f4cc751a5d00d8c9f0bdf531702f50bdf090409",
+  "bundle_bytes": 223841,
+  "proof_source_bytes": 218219,
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "track_config": "ce36af01b34e1e23a8f1b48b7eddfc0924c3840d",
+  "pnp_commit": "b74fe5c1454dfd63050b40d5a04358626f3e1f57",
+  "machine": "ARM64 Cortex-X925, process affinity restricted to two CPUs",
+  "replays_completed": [
+    "leanchecker"
+  ],
+  "hosted_verified": false
+}

@@ -1,0 +1,42 @@
+00:37:35 leanexport
+passed leanexport 22.56
+bytes 127351691
+longest decimal literal 3473 nodes 1570011 limit 6000000
+verifying 9774fd87be00b9018524bd10cf54f8db3b3b507b986560b689669fc9ac650b7a export bc869c5d5eb6aa69dd7c9fbf4eb97bb402f526fa5e2155a731d31a971f432834
+00:37:58 lean4lean
+[anonymous]:thmDecl B_9774fd87be00b9018524bd10cf54f8db3b3b507b986560b689669fc9ac650b7a.Window.lhs0._proof_1: lean4lean took 1175
+[anonymous]:thmDecl B_9774fd87be00b9018524bd10cf54f8db3b3b507b986560b689669fc9ac650b7a.Window.rhs1._proof_1: lean4lean took 2218
+[anonymous]:thmDecl B_9774fd87be00b9018524bd10cf54f8db3b3b507b986560b689669fc9ac650b7a.Window.rhs0._proof_1: lean4lean took 2190
+[anonymous]:thmDecl B_9774fd87be00b9018524bd10cf54f8db3b3b507b986560b689669fc9ac650b7a.Window.rhs2._proof_1: lean4lean took 2180
+[anonymous]:thmDecl B_9774fd87be00b9018524bd10cf54f8db3b3b507b986560b689669fc9ac650b7a.Chart.p3._proof_1: lean4lean took 3301
+[anonymous]:thmDecl B_9774fd87be00b9018524bd10cf54f8db3b3b507b986560b689669fc9ac650b7a.Chart.p2._proof_1: lean4lean took 3314
+[anonymous]:thmDecl B_9774fd87be00b9018524bd10cf54f8db3b3b507b986560b689669fc9ac650b7a.Chart.p1._proof_1: lean4lean took 1739
+checked 19736 declarations
+passed lean4lean 229.767
+elapsed 503.437 remaining 1896.563
+00:41:48 lean
+passed lean 30.175
+audit ok 9401826434b6aaaed9566785bb96a3dd93b76a93d5332000a728dcbd1f0153de 7329 13.812
+elapsed 547.424 remaining 1852.576
+00:42:32 leanchecker
+passed leanchecker 200.169
+elapsed 747.593 remaining 1652.407
+00:45:52 leanchecker-paranoid
+passed leanchecker-paranoid 217.726
+elapsed 965.319 remaining 1434.681
+00:49:30 nanoda_bin
+passed nanoda_bin 295.497
+elapsed 1260.816 remaining 1139.184
+00:54:26 con-leche
+con-leche: stats: phases: parse 6.1s (index 0.0s), check 188.7s
+con-leche: stats: check pool: 188.722s wall, 2 workers, 19740 records, busy 377.420s (99.9%); tail 0.008s after the last start, 2 busy then, 0.007s worker-time in it (43.8%)
+con-leche: stats: peak RSS 1.64 GiB
+con-leche: accepted 19739 declarations (--verified)
+passed con-leche 194.963
+elapsed 1455.779 remaining 944.221
+00:57:41 con-ron
+con-ron: accepted 19739 declarations (--verified)
+passed con-ron 507.88
+elapsed 1963.659 remaining 436.341
+{'compile': 251.11, 'export': 22.56, 'lean4lean': 229.767, 'baseline': 30.175, 'audit': 13.812, 'leanchecker': 200.169, 'leanchecker-paranoid': 217.726, 'nanoda_bin': 295.497, 'con-leche': 194.963, 'con-ron': 507.88}
+Peak sampled RSS 4188 MiB

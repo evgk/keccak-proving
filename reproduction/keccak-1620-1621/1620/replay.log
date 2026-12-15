@@ -1,0 +1,14 @@
+03:35:48 leanexport
+passed leanexport 14.227
+bytes 113511694
+longest decimal literal 3236 nodes 1537099 limit 6000000
+verifying 7d4966f8c20dce896f924957b4b8db82f15254e208fa1051c599af5222358827 export d51a3117dd36e1f5543814e484a3ec66d4eec02561a8aa3391419f6fb160eef0
+03:36:03 leanchecker
+passed leanchecker 185.115
+elapsed 433.062 remaining 1966.938
+03:39:08 lean
+passed lean 27.016
+audit ok 9401826434b6aaaed9566785bb96a3dd93b76a93d5332000a728dcbd1f0153de 7329 13.582
+elapsed 473.66 remaining 1926.34
+{'compile': 233.72, 'export': 14.227, 'leanchecker': 185.115, 'baseline': 27.016, 'audit': 13.582}
+Peak sampled RSS 4234 MiB

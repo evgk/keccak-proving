@@ -1,0 +1,22 @@
+{
+  "machine": "x86-64 Linux on WSL, Lean -j2",
+  "bundle_sha256": "7d4966f8c20dce896f924957b4b8db82f15254e208fa1051c599af5222358827",
+  "statement_hash": "9401826434b6aaaed9566785bb96a3dd93b76a93d5332000a728dcbd1f0153de",
+  "matrix_sha256": "3739a74ab96624dbf5da616837bcdf5cff4cc905d02edcc30d166bae663bb73c",
+  "export_sha256": "d51a3117dd36e1f5543814e484a3ec66d4eec02561a8aa3391419f6fb160eef0",
+  "export_bytes": 113511694,
+  "elapsed_seconds": {
+    "compile": 349.11,
+    "typecheck": 0.642,
+    "dump": 1.894,
+    "export": 14.323,
+    "leanchecker": 292.995,
+    "baseline": 29.424,
+    "audit": 15.677
+  },
+  "one_checker_subtotal_seconds": 701.529,
+  "replays_completed": [
+    "leanchecker"
+  ],
+  "hosted_verified": false
+}

@@ -1,0 +1,6 @@
+Candidate.lean:1189:26: warning: exponent 524288 exceeds the threshold 16384, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+Candidate.lean:2541:26: warning: exponent 524288 exceeds the threshold 16384, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+Candidate.lean:2612:69: warning: exponent 524288 exceeds the threshold 16384, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+Candidate.lean:3850:27: warning: exponent 131072 exceeds the threshold 16384, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+Peak sampled RSS 4038 MiB
+compiled 251.11 372.84 2.18 4135296
